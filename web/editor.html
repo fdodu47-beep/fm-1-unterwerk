@@ -50,6 +50,10 @@ select,input[type=number]{background:#2c2c2c;border:1px solid #4a4a4a;border-rad
 .bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px;padding:9px 12px;border-radius:10px;background:#17303f}
 .mods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
 .fxs{display:grid;grid-template-columns:3fr 2fr 2fr 1fr;gap:14px}.fxs .knobs{grid-template-columns:repeat(3,minmax(0,1fr))}#fxt .knobs{grid-template-columns:minmax(0,1fr)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:14px}.tool .row+.row{margin-top:12px}.tool .row>b{font:600 15px/1 var(--cond);color:var(--soft);min-width:58px}
+#ab button{min-width:44px}#sct button{white-space:nowrap}
+#scope{width:100%;height:150px;display:block;margin-top:10px;background:var(--panel2);border:1px solid var(--edge);border-radius:8px}
+#mpos{flex:1;min-width:120px;accent-color:var(--acc);min-height:32px}
 .knobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 6px;margin-top:12px}
 .kn{display:grid;justify-items:center;gap:1px;text-align:center;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:10px;padding:2px}
 .kn svg{width:62px;height:62px;display:block}
@@ -96,7 +100,7 @@ table{border-collapse:collapse;margin-top:8px}td,th{text-align:left;padding:3px 
 .cc{columns:3 220px;column-gap:28px;margin-top:8px}.cc div{display:flex;justify-content:space-between;border-bottom:1px solid var(--edge);padding:2px 0;break-inside:avoid}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#f0ede6;color:#1a1a1a;border-radius:10px;padding:9px 16px;font-weight:500;max-width:90vw;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 [hidden]{display:none!important}
-@media(max-width:1000px){.fxs{grid-template-columns:minmax(0,1fr)}.mods{grid-template-columns:repeat(2,minmax(0,1fr))}.kits{grid-template-columns:repeat(4,minmax(0,1fr))}.cl,.seqs{grid-template-columns:minmax(0,1fr)}.rh{grid-template-columns:26px 1fr 34px auto}.rh .lane{grid-column:1/-1}}
+@media(max-width:1000px){.duo{grid-template-columns:minmax(0,1fr)}.fxs{grid-template-columns:minmax(0,1fr)}.mods{grid-template-columns:repeat(2,minmax(0,1fr))}.kits{grid-template-columns:repeat(4,minmax(0,1fr))}.cl,.seqs{grid-template-columns:minmax(0,1fr)}.rh{grid-template-columns:26px 1fr 34px auto}.rh .lane{grid-column:1/-1}}
 @media(max-width:560px){.card{padding:12px}.steps{gap:4px}.rh{grid-template-columns:26px 1fr 34px;gap:6px 10px}.rh .sw{grid-column:1/-1}.cr{grid-template-columns:12px 118px 1fr 30px 38px;gap:7px}.kn svg{width:54px;height:54px}}
 </style>
 </head>
@@ -149,6 +153,16 @@ table{border-collapse:collapse;margin-top:8px}td,th{text-align:left;padding:3px 
       </div>
       <div class="bar" id="ask" hidden><span id="askt"></span><span class="sp"></span><button type="button" class="main" id="asky"></button><button type="button" id="askn">Abbrechen</button></div>
     </section>
+
+    <div class="duo">
+      <section class="card tool">
+        <div class="row"><h2>Werkzeuge</h2><span class="sp"></span><button type="button" id="undo" disabled>Rückgängig</button><button type="button" id="redo" disabled>Wiederholen</button></div>
+        <div class="row"><b>A/B</b><span class="seg" id="ab" role="group" aria-label="A/B" style="margin:0"><button type="button" data-v="A">A</button><button type="button" data-v="B">B</button></span><button type="button" id="abc">In den anderen Platz kopieren</button></div>
+        <div class="row"><b>Würfel</b><button type="button" id="dk">Klang</button><button type="button" id="dc">Kabel</button><button type="button" id="de">Effekte</button><select id="ds" aria-label="Stärke des Würfels"><option value="0.15">leicht</option><option value="0.4" selected>mittel</option><option value="1">wild</option></select></div>
+        <div class="row"><b>Morph zu</b><select id="mto" aria-label="Ziel des Morphs"></select><input type="range" id="mpos" min="0" max="127" title="CC 9" aria-label="Morph"><output id="mval"></output></div>
+      </section>
+      <section class="card"><div class="row"><h2>Oszilloskop</h2><span class="sp"></span><span class="seg" id="sct" role="group" aria-label="Zeitfenster" style="margin:0"><button type="button" data-d="1">4 ms</button><button type="button" data-d="4">15 ms</button><button type="button" data-d="16">58 ms</button></span></div><canvas id="scope" aria-label="Oszilloskop"></canvas></section>
+    </div>
 
     <div class="mods" id="mods"></div>
 
@@ -254,6 +268,37 @@ const EN = {
   'Meldung: {0}': 'Message: {0}',
   'Sucht den FM-1': 'Looking for the FM-1',
   'Kein FM-1 gefunden': 'No FM-1 found',
+  'Werkzeuge': 'Tools',
+  'Rückgängig': 'Undo',
+  'Wiederholen': 'Redo',
+  'In den anderen Platz kopieren': 'Copy to the other one',
+  'Würfel': 'Dice',
+  'Klang': 'Sound',
+  'Kabel': 'Cables',
+  'Stärke des Würfels': 'How far the dice go',
+  'leicht': 'light',
+  'mittel': 'medium',
+  'Morph zu': 'Morph to',
+  'Ziel des Morphs': 'Target of the morph',
+  'Oszilloskop': 'Oscilloscope',
+  'Zeitfenster': 'Time window',
+  '{0} beginnt als Kopie': '{0} starts as a copy',
+  'Nach {0} kopiert': 'Copied to {0}',
+  'aus': 'off',
+  'eine andere Firmware': 'another firmware',
+  '{0} an {1}': '{0} on {1}',
+  '{0}, simuliert': '{0}, simulated',
+  'Verbindung verloren': 'Connection lost',
+  'Der FM-1 antwortet nicht mehr. Kommt er gleich wieder, verbindet sich die Seite von selbst. Sonst später noch einmal verbinden.': 'The FM-1 no longer answers. If it comes back soon, the page reconnects by itself. Otherwise connect again later.',
+  'Kein Web MIDI': 'No Web MIDI',
+  'Dieser Browser kann keine MIDI-Geräte ansprechen. Bitte die Seite in Chrome oder Edge am Computer öffnen.': 'This browser cannot use MIDI devices. Please open the page in Chrome or Edge on a computer.',
+  'Wartet auf Erlaubnis': 'Waiting for permission',
+  'Kein Zugriff auf MIDI': 'No access to MIDI',
+  'Der Browser hat den Zugriff auf MIDI-Geräte nicht erlaubt.': 'The browser did not allow access to MIDI devices.',
+  'Über das Symbol links neben der Adresse die MIDI-Berechtigung (mit SysEx) erlauben und noch einmal verbinden.': 'Allow MIDI (with SysEx) through the icon to the left of the address and connect again.',
+  'Meldung: {0}': 'Message: {0}',
+  'Sucht den FM-1': 'Looking for the FM-1',
+  'Kein FM-1 gefunden': 'No FM-1 found',
   'Am USB hängt „{0}“. Diese Seite braucht Unterwerk in einer dazu passenden Fassung.': '“{0}” is on USB. This page needs a matching version of Unterwerk.',
   'Editor und Firmware aus demselben Release benutzen.': 'Use the editor and the firmware of the same release.',
   '„{0}“ ist da, aber von einem anderen Programm belegt.': '“{0}” is there, but another program is using it.',
@@ -342,7 +387,7 @@ const KITS = ['UNDERTONES','POLY 3:4','SUB BASS','CATHEDRAL','RHYTHMICON','JUST 
   'HARP','MUSIC BOX','PLUCKED','KOTO','GLASS BELL','LEAD LINE','FLUTE PIPE','CANON',
   'LOG DRUM','KICK PULSE','TIN PERC','ZAPPER','BUBBLES','RATCHET','SIREN','BROKEN RADIO',
   'SELF BUILDER','DIVISOR DANCE','ENVELOPE STAIRS','UNDERTONE FM','FILTER VOICE','FEEDBACK LOOP','SLOW ORBIT','CHAOS THEORY'];
-const C = {ST:37, CAB:45, TEMPO:69, CH:70, SYNC:71, OCT:72, SPK:73, SLOT:74, EDITED:75, RUN:76, STEP1:77, STEP2:78, EXT:79, BPM:80, SAVE:81, PULSE:82, FX:83, N:95};
+const C = {ST:37, CAB:45, TEMPO:69, CH:70, SYNC:71, OCT:72, SPK:73, SLOT:74, EDITED:75, RUN:76, STEP1:77, STEP2:78, EXT:79, BPM:80, SAVE:81, PULSE:82, FX:83, MTO:95, MPOS:96, N:97};
 const P_AS1 = 3, P_AS2 = 7, P_QUANT = 11, P_OCT = 15, P_R = 24, P_RT = 28, P_DIV = 35, P_LOGIC = 36, KITCELLS = 69;
 /* the effects, cells C.FX.. in kit_fx.h's order: name, kind, default, labels, CC */
 const FX = [
@@ -471,7 +516,7 @@ async function start(p) {                       /* HELLO, DUMP on this port -> '
   pend.clear();
   if (!await ask(1)) { port = null; return 'none'; }
   live = true;
-  $('ed').inert = false; $('bye').hidden = false; hello('');
+  since = -1; shot = null; $('ed').inert = false; $('bye').hidden = false; hello('');
   if (p.name) state('ok', '{0} an {1}', name.split(' ')[0], p.name); else state('ok', '{0}, simuliert', name.split(' ')[0]);
   $('fwv').textContent = p.name ? name.replace(/^\S+ /, '') : '@VERSION@'; $('fw').hidden = false;
   drawAll();
@@ -570,7 +615,7 @@ function load(r) {
 }
 $('lrst').onclick = () => { gap0 = null; };
 setInterval(async () => {
-  if (live) { if (!pumping && !waiting) { const r = await ask(4); if (r) load(r); else lost(); } }
+  if (live) { if (!pumping) { const r = await ask(4); if (r) load(r); else lost(); } }
   else if (wanted) { if (Date.now() - lostAt < RETRY_MS) connect(true); else { wanted = ''; state('', 'Nicht verbunden'); } }
 }, 1000);
 $('go').onclick = () => connect(false);
@@ -626,7 +671,7 @@ function knob(i) {
 function seg(i, name, lab, inline) {
   const el = document.createElement('div');
   el.className = 'sw' + (inline ? ' inl' : ''); el.setAttribute('role', 'group'); el.setAttribute('aria-label', name);
-  if (i < NP || i >= C.FX) el.title = `CC ${ccOf(i)}`;
+  if (i < NP || (i >= C.FX && i < C.MTO)) el.title = `CC ${ccOf(i)}`;
   el.innerHTML = `<div class="l">${esc(name)}</div><div class="seg">${lab.map((l, n) => `<button type="button" data-n="${n}">${esc(l)}</button>`).join('')}</div>`;
   const bs = [...el.querySelectorAll('button')];
   for (const b of bs) b.onclick = () => set(i, +b.dataset.n);
@@ -648,7 +693,7 @@ for (const [name, ks, ss] of MODS) {
   fill('fxt', [11], []);
   /* starting points: every effect setting at once, in FX's order */
   const PRE = [['Aus',[6,56,80,0,40,64,0,1,76,51,0,0]],['Raum',[6,56,80,0,40,64,0,1,50,60,60,0]],['Halle',[6,56,80,0,40,64,0,1,104,40,64,0]],['Echo',[6,58,80,60,40,64,0,1,60,60,42,0]],
-    ['Dub',[6,92,46,70,40,64,0,1,92,70,50,0]],['Breit',[5,40,80,28,40,64,64,1,64,50,48,0]],['Weite',[7,76,70,50,28,80,80,1,112,36,60,0]]];
+    ['Dub',[6,92,46,70,40,64,0,1,92,70,50,6]],['Tape',[6,56,80,0,40,64,0,1,50,60,30,14]],['Breit',[5,40,80,28,40,64,64,1,64,50,48,0]],['Weite',[7,76,70,50,28,80,80,1,112,36,60,0]]];
   for (const [t, v] of PRE) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => v.forEach((x, n) => set(C.FX + n, x)); $('fxp').append(b); }
 }
 
@@ -782,6 +827,103 @@ for (let q = 0; q < 2; q++) {
   watch(Array.from({length: 3 * NCAB}, (_, k) => C.CAB + k), () => { pb.querySelector('#cabs').innerHTML = rows.map((f) => f()).join(''); });
 }
 
+/* ---- undo, A/B: what a kit is made of, taken down half a second after the last change, whoever made it */
+const KC = [...Array(KITCELLS).keys(), ...FX.map((_, i) => C.FX + i)];
+const snap = () => KC.map((i) => cell[i]), same = (a, b) => a.every((v, n) => v === b[n]), put = (k) => KC.forEach((i, n) => set(i, k[n]));
+let shot = null, past = [], future = [], since = -1, still = 0, ab = {A: null, B: null, on: 'A'};
+function buttons() { $('undo').disabled = !past.length; $('redo').disabled = !future.length; for (const b of $('ab').children) b.setAttribute('aria-pressed', b.dataset.v === ab.on); }
+function keep() {
+  clearTimeout(still);
+  if (!live) return;
+  const k = snap();
+  if (!shot || since !== cell[C.SLOT]) { past = []; future = []; ab = {A: null, B: null, on: 'A'}; }   /* another kit: from here on */
+  else if (!same(shot, k)) { past.push(shot); if (past.length > 100) past.shift(); future = []; }
+  shot = k; since = cell[C.SLOT];
+  buttons();
+}
+watch([...KC, C.SLOT], () => { clearTimeout(still); still = setTimeout(keep, 500); });
+function step(from, to) { keep(); if (!from().length) return; const k = from().pop(); to().push(shot); shot = k; put(k); buttons(); }
+$('undo').onclick = () => step(() => past, () => future);
+$('redo').onclick = () => step(() => future, () => past);
+addEventListener('keydown', (e) => {
+  if (!live || !(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 'z' || /number|text/.test(e.target.type || '')) return;
+  e.preventDefault(); $(e.shiftKey ? 'redo' : 'undo').click();
+});
+for (const b of $('ab').children) b.onclick = () => {
+  const v = b.dataset.v;
+  if (v === ab.on) return;
+  keep(); ab[ab.on] = snap(); ab.on = v;
+  if (ab[v]) put(ab[v]); else toast(T('{0} beginnt als Kopie', v));
+  buttons();
+};
+$('abc').onclick = () => { const v = ab.on === 'A' ? 'B' : 'A'; keep(); ab[v] = snap(); toast(T('Nach {0} kopiert', v)); };
+
+/* ---- the dice: from where the knobs are towards a random place, as far as asked; what would leave silence is kept off */
+{
+  const f = () => +$('ds').value, to = (v, lo, hi, s) => Math.round(v + (lo + Math.random() * (hi - lo) - v) * s), hit = (p) => Math.random() < p;
+  /* PM's spans; the levels, the pitches and what is not the sound (steps, rhythms, QUANTIZE, EG ON / DRONE) are below */
+  const SPAN = {1: [1, 8], 2: [1, 8], 5: [1, 8], 6: [1, 8], 16: [35, 110], 17: [0, 100], 18: [50, 120], 19: [0, 60], 20: [0, 60], 21: [30, 110], 22: [0, 50], 23: [40, 105]};
+  $('dk').onclick = () => {
+    const s = f(), v = {};
+    for (const i in SPAN) v[i] = to(cell[i], ...SPAN[i], s);
+    for (const i of [8, 9, 10, 12, 13, 14]) v[i] = to(cell[i], 0, 120, s);
+    for (const i of [32, 33]) if (hit(s / 2)) v[i] = Math.floor(Math.random() * P[i][3].length);
+    if (Math.max(...[8, 9, 10, 12, 13, 14].map((i) => v[i])) < 70) v[hit(0.5) ? 8 : 12] = 90;
+    v[0] = to(cell[0], 36, 72, s);              /* VCO 2 keeps its interval, or takes one that goes with VCO 1 */
+    v[4] = Math.max(24, Math.min(96, v[0] + (hit(s) ? [-12, -5, 0, 0, 5, 7, 12][Math.floor(Math.random() * 7)] : cell[4] - cell[0])));
+    for (const i in v) set(+i, v[i]);
+  };
+  $('dc').onclick = () => {
+    const s = f(), n = 1 + Math.floor(Math.random() * (1 + 4 * s)), seen = new Set();
+    for (let c = 0; c < NCAB; c++) {
+      let a = 0, d = 0;
+      if (c < n) do { a = 1 + Math.floor(Math.random() * SRC.length); d = 1 + Math.floor(Math.random() * DST.length); } while (d === 8 || seen.has(a * 99 + d));   /* (not VCA: it would drone) */
+      seen.add(a * 99 + d);
+      set(C.CAB + 3 * c, a); set(C.CAB + 3 * c + 1, d); set(C.CAB + 3 * c + 2, 64 + (a ? (hit(0.3) ? -1 : 1) * Math.round(8 + Math.random() * (12 + 43 * s)) : 0));
+    }
+  };
+  $('de').onclick = () => {
+    const s = f(), TOP = {1: 95, 3: 75, 6: 100, 10: 70, 11: 18};
+    FX.forEach(([, kind, , lab], i) => {
+      const c = C.FX + i;
+      if (kind === 'sw') { if (hit(s)) set(c, Math.floor(Math.random() * lab.length)); }
+      else if (kind === 'mix' || kind === 'db') set(c, hit(0.4 * s) ? 0 : to(cell[c], 0, TOP[i], Math.max(s, 0.3)));
+      else set(c, to(cell[c], i === 2 ? 30 : 10, TOP[i] || 120, s));
+    });
+  };
+}
+
+/* ---- the morph */
+$('mto').innerHTML = KITS.map((k, n) => `<option value="${n}">${n + 1} ${k}</option>`).join('');
+$('mto').onchange = () => set(C.MTO, +$('mto').value);
+$('mpos').oninput = () => set(C.MPOS, +$('mpos').value);
+watch([C.MTO, C.MPOS], () => { $('mto').value = cell[C.MTO]; $('mpos').value = cell[C.MPOS]; $('mval').textContent = Math.round(cell[C.MPOS] / 1.27) + ' %'; });
+
+/* ---- the oscilloscope: asked for while it is to be seen */
+{
+  const cv = $('scope'), g = cv.getContext('2d');
+  let div = 4, seen = false, line = null;
+  const paint = () => {
+    const w = cv.width = cv.clientWidth * devicePixelRatio, h = cv.height = cv.clientHeight * devicePixelRatio;
+    g.strokeStyle = '#444'; g.lineWidth = devicePixelRatio; g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
+    if (!line) return;
+    g.strokeStyle = '#46beff'; g.lineWidth = 2 * devicePixelRatio; g.lineJoin = 'round'; g.beginPath();
+    line.forEach((v, i) => g.lineTo(i * w / (line.length - 1), h / 2 - (v - 64) / 64 * (h / 2 - 3 * devicePixelRatio)));
+    g.stroke();
+  };
+  const mark = () => { for (const b of $('sct').children) b.setAttribute('aria-pressed', +b.dataset.d === div); };
+  for (const b of $('sct').children) b.onclick = () => { div = +b.dataset.d; mark(); };
+  mark();
+  new IntersectionObserver((e) => { seen = e[e.length - 1].isIntersecting; paint(); }).observe(cv);
+  (async () => {
+    for (;;) {
+      if (live && seen && !document.hidden && !pumping) { const r = await ask(6, [div], 1); if (r && r.length) { line = r; paint(); } }
+      else if (!live && line) { line = null; paint(); }
+      await new Promise((r) => setTimeout(r, 40));
+    }
+  })();
+}
+
 /* ---- kits */
 let picking = null, ask1 = null, tt = 0;
 function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => { $('toast').hidden = true; }, 3500); }
@@ -847,7 +989,7 @@ $('file').onchange = async () => {
   catch (e) { toast(T('„{0}“ lässt sich nicht laden: {1}', f.name, e.message)); }
 };
 
-$('cc').innerHTML = [...P.map(([n], i) => [n, i === 16 ? '30, 74' : i === 17 ? '31, 71' : ccOf(i)]), ...FX.map(([n, , , , c]) => [n, c]), ['Sequencer 1, Schritt 1–4', '102–105'], ['Sequencer 2, Schritt 1–4', '106–109'], ['Lautstärke', 7]]
+$('cc').innerHTML = [...P.map(([n], i) => [n, i === 16 ? '30, 74' : i === 17 ? '31, 71' : ccOf(i)]), ...FX.map(([n, , , , c]) => [n, c]), ['Sequencer 1, Schritt 1–4', '102–105'], ['Sequencer 2, Schritt 1–4', '106–109'], ['Lautstärke', 7], ['MORPH', 9]]
   .map(([n, c]) => `<div><span>${esc(n)}</span><b>${c}</b></div>`).join('');
 /* every text the page is built of, once: what EN knows changes with the language */
 {

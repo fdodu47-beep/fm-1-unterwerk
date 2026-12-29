@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6 – unreleased
+
+- **Morph** (`kit_morph.h`, as in Pochwerk): one knob takes the kit to any other one (HOME, until MORPH shows; CC 9; the editor).
+  Numbers slide, switches flip half way, the steps change one after the other; any other change makes the kit as it is the
+  new start.
+- **The editor has undo and redo, A/B, dice** for the sound, the cables and the effects, **and an oscilloscope** (`kit_scope.h`).
+  It needs the firmware of the same release.
+
 ## 0.5 – 2026-12-29
 
 - **A logo**, on the screen at power-on with the version below it (`kit_splash.h`, 1.5 s or until something is touched; keys,

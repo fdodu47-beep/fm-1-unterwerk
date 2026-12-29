@@ -629,6 +629,7 @@ static void fx_mod(void)                        /* the block's mean -> fx_in, kn
     fx_on = on;
 }
 
+#include "kit_scope.h"
 #define SUB 8u
 static void app_audio(int32_t *out, uint32_t n)
 {
@@ -763,6 +764,7 @@ static void app_audio(int32_t *out, uint32_t n)
     while (e < ev_n) { pulse(ev_top[e]); e++; }
     fx_mod();
     snd_on = fx_audio(out, n, snd_on);          /* (the echoes count as sound: no flash write under them) */
+    if (sc_st == 1u || sc_st == 2u) scope(out, n);
 }
 
 /* ================================================================ notes in (main loop) */
@@ -817,12 +819,16 @@ static int kit_save(uint32_t slot)
     bank[slot / NBLOB] = set.kit;
     return blob_save(slot % NBLOB, bank, sizeof bank);
 }
-static void kit_load(uint32_t slot)             /* a saved kit, else the factory one */
+static void kit_read(uint32_t slot, kit_t *k)   /* a saved kit, else the factory one */
+{
+    bank_load(slot % NBLOB);
+    *k = bank[slot / NBLOB].ver == KIT_VER ? bank[slot / NBLOB] : KIT0[slot];
+    kit_check(k);
+}
+static void kit_load(uint32_t slot)
 {
     slot %= NKIT;
-    bank_load(slot % NBLOB);
-    set.kit = bank[slot / NBLOB].ver == KIT_VER ? bank[slot / NBLOB] : KIT0[slot];
-    kit_check(&set.kit);
+    kit_read(slot, &set.kit);
     set.slot = (uint8_t)slot;
     set.edited = 0;
 }
@@ -862,9 +868,9 @@ static void publish(void)
 #define C_OFF RGB(170, 170, 170)
 #define C_BG RGB(44, 44, 44)
 #define C_SEQ2 RGB(255, 170, 40)                /* amber: VCO 2, sequencer 2 */
-enum { PG_VCO1, PG_VCO2, PG_MIX1, PG_MIX2, PG_VCF, PG_EG, PG_RHY, PG_SEQ, PG_GLOBAL, PG_PATCH, PG_DELAY, PG_CHORUS, PG_REVERB, PG_DRIVE, NPAGE };
+enum { PG_VCO1, PG_VCO2, PG_MIX1, PG_MIX2, PG_VCF, PG_EG, PG_RHY, PG_SEQ, PG_GLOBAL, PG_PATCH, PG_DELAY, PG_CHORUS, PG_REVERB, PG_DRIVE, PG_MORPH, NPAGE };
 static const char *const PAGE_NAME[NPAGE] = {"VCO 1", "VCO 2", "MIX 1", "MIX 2", "VCF", "EG", "RHYTHM", "SEQUENCER", "GLOBAL", "PATCHBAY",
-                                             "DELAY", "CHORUS", "REVERB", "DRIVE"};
+                                             "DELAY", "CHORUS", "REVERB", "DRIVE", "MORPH"};
 static const uint8_t PAGE_SEL[7] = {P_V1_WAVE, P_V2_WAVE, 255, 255, 255, P_EG_ON, 255};
 /* the effect pages' knobs: DELAY 1..4, CHORUS 1..3, REVERB 1..3, DRIVE 1 */
 static const char *const FX_NAME[NFX] = {"TIME", "FEEDBACK", "TONE", "MIX", "RATE", "DEPTH", "MIX", 0, "SIZE", "DAMPING", "MIX", "DRIVE"};
@@ -1086,6 +1092,9 @@ static char *put_meter(char *p)
     p = put_u(p, meter_pc); p = put(p, "% USB "); p = put_u(p, meter_n(audio_usb_gaps() - meter_usb0));
     p = put(p, " DAC "); return put_u(p, meter_n(audio_dac_gaps() - meter_dac0));
 }
+#define MORPH_FLIP(i) (PM[i].kind == K_SW)
+#define MORPH_TOUCHED() (set.edited = 1, dirty = 1, t_change = fm1_ms)
+#include "kit_morph.h"
 #include "unterwerk_splash.h"
 #include "kit_splash.h"                            /* the logo at power-on */
 #include "unterwerk_edit.h"                          /* the editor page over USB, the MIDI CCs */
@@ -1155,7 +1164,7 @@ static void app_pass(void)
         page = page == PG_MIX1 ? PG_MIX2 : page == PG_MIX2 ? PG_DELAY : page >= PG_DELAY && page < PG_DRIVE ? page + 1u : PG_MIX1;
     if (b & (1u << BTN_ENV)) page = PG_VCF;
     if (b & (1u << BTN_ARP)) page = PG_EG;
-    if (b & (1u << BTN_HOME)) page = page == PG_RHY ? PG_PATCH : PG_RHY;   /* HOME again: the PATCHBAY */
+    if (b & (1u << BTN_HOME)) page = page == PG_RHY ? PG_PATCH : page == PG_PATCH ? PG_MORPH : PG_RHY;   /* HOME again: the PATCHBAY, MORPH */
     if (b & (1u << BTN_SEQ)) page = PG_SEQ;
     if (b & (1u << BTN_GLO)) page = page == PG_GLOBAL ? PG_VCO1 : PG_GLOBAL;
     if (b & (1u << BTN_PLAY)) clock_toggle();
@@ -1211,6 +1220,9 @@ static void app_pass(void)
             if (k == 3u) { cab_sel = (uint32_t)clampi((int32_t)cab_sel + e, 0, NCAB - 1); continue; }
             if (!was && c->src && c->dst && !c->amt) c->amt = 32;   /* a new cable: half open */
             chg = 1;
+        } else if (page == PG_MORPH) {
+            if (k == 0u) morph((uint32_t)clampi((int32_t)mo_to + accel(e), 0, NKIT - 1), mo_pos);
+            if (k == 1u) morph(mo_to, (uint32_t)clampi((int32_t)mo_pos + accel(e), 0, 127));
         } else if (page >= PG_DELAY) {
             uint32_t fi = fx_knob(page, k);
             if (fi >= NFX) continue;
@@ -1225,6 +1237,7 @@ static void app_pass(void)
         }
     }
     if (chg) { set.edited = 1; dirty = 1; t_change = fm1_ms; }
+    morph_check();
     publish();
     midi_ch = set.ch;
     out_off = set.flags & F_SPK_OFF;
@@ -1253,8 +1266,8 @@ static void app_pass(void)
             fm1_led_key(KEY_LED(STEP_KEY[k]), on);
         }
         fm1_led_key(BTN_EDIT, page == PG_VCO1); fm1_led_key(BTN_LFO, page == PG_VCO2);
-        fm1_led_key(BTN_FX, page == PG_MIX1 || page == PG_MIX2 || page >= PG_DELAY); fm1_led_key(BTN_ENV, page == PG_VCF);
-        fm1_led_key(BTN_ARP, page == PG_EG); fm1_led_key(BTN_HOME, page == PG_RHY || page == PG_PATCH);
+        fm1_led_key(BTN_FX, page == PG_MIX1 || page == PG_MIX2 || (page >= PG_DELAY && page <= PG_DRIVE)); fm1_led_key(BTN_ENV, page == PG_VCF);
+        fm1_led_key(BTN_ARP, page == PG_EG); fm1_led_key(BTN_HOME, page == PG_RHY || page == PG_PATCH || page == PG_MORPH);
         fm1_led_key(BTN_SEQ, page == PG_SEQ); fm1_led_key(BTN_GLO, page == PG_GLOBAL);
         fm1_led_key(BTN_OCT_DOWN, oct < 0);
         fm1_led_key(BTN_OCT_UP, oct > 0);
@@ -1314,6 +1327,11 @@ static void app_pass(void)
             if (k == 2u) { put(w.value, L_DIV[set.kit.p[P_CLKDIV] % 6u]); sig = set.kit.p[P_CLKDIV]; }
             if (k == 3u) { put(w.value, L_LOGIC[set.kit.p[P_LOGIC] & 1u]); sig = set.kit.p[P_LOGIC]; }
             sig |= (page << 20) | (k << 26);
+        } else if (page == PG_MORPH) {
+            if (k == 0u) { w.label = "TO"; put_u(put(w.value, "KIT "), mo_to + 1u); sig = mo_to; }
+            else if (k == 1u) { w.label = "MORPH"; put_u(w.value, mo_pos); w.bar = (int32_t)mo_pos; w.hi = 127; sig = mo_pos; }
+            else sig = 0;
+            sig |= (page << 20) | (k << 26);
         } else if (page >= PG_DELAY) {
             uint32_t fi = fx_knob(page, k), v = fi < NFX ? fx_get(&set.kit, fi) : 0u;
             if (fi < NFX) {
@@ -1367,6 +1385,7 @@ static void app_pass(void)
         else if (meter && page == PG_GLOBAL) sig = 3u << 28 | meter_pc << 14 | meter_n(audio_usb_gaps() - meter_usb0) << 7 | meter_n(audio_dac_gaps() - meter_dac0);
         else if (stat) sig = clk_run | (uint32_t)clk_ext() << 1 | (uint32_t)(oct + 2) << 2 | bpm << 5 | 1u << 30;
         else if (page == PG_DELAY) sig = 1u << 27 | fx_get(&set.kit, X_PING);
+        else if (page == PG_MORPH) sig = 1u << 26 | mo_to;
         else sig = sw != 255u ? 1u << 29 | sw << 8 | set.kit.p[sw] : 1u << 28 | set.slot;
         if (sig != sig_stat) {
             char t[32], *p = t;
@@ -1384,7 +1403,7 @@ static void app_pass(void)
                 if (sw == P_EG_ON) p = put(p, "EG ");
                 put(p, PM[sw].lab[set.kit.p[sw]]);
                 draw_foot(t, C_TXT);
-            } else draw_foot(KIT_NAME[set.slot], C_TXT);
+            } else draw_foot(KIT_NAME[page == PG_MORPH ? mo_to : set.slot], C_TXT);
         }
     }
     idle_ok = 0;
