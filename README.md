@@ -16,6 +16,10 @@ Polyrhythmus gegeneinander laufen – auf dem Panel des FM-1, synchron zu MIDI-C
   <img src="docs/unterwerk-screen-patchbay.png" width="240" alt="Seite PATCHBAY">
 </p>
 
+**Neu in 0.6:** Pochwerk, Unterwerk und Faltwerk überschreiben sich die Kits nicht mehr, sobald alle drei aktualisiert sind
+(vorhandene Kits übernimmt der erste Start) · Morph von einem Kit zum anderen · Editor mit Rückgängig, A/B-Vergleich, Würfel und
+Oszilloskop. Editor und Firmware aus demselben Release benutzen.
+
 **Neu in 0.5:** neuer Name „Unterwerk“ (in der DAW einmal neu auswählen, Kits bleiben gültig) · Logo beim Einschalten ·
 Drive, Chorus, Delay und Reverb, auch über die Patchbay · Editor deutsch und englisch, mit Lastanzeige.
 
@@ -247,7 +251,7 @@ WAV, Bildschirm als PNG). Tabellen neu: `python3 tools/unterwerk_tables.py`.
 
 Paket-Identität `FM-1_95N`. Vor einer Aufnahme in den Firmware Hub prüfen, dass `95N` dort frei ist.
 M-UPGRADE nimmt keine Datei an, deren Nummer schon auf dem Gerät läuft. Testbuilds aus dem Workflow bekommen deshalb
-reihum 956 bis 959 (`--test-build`), lokale Builds ohne Angabe bleiben bei 950.
+reihum 957 bis 959 (`--test-build`), lokale Builds ohne Angabe bleiben bei 950.
 
 ## Lizenz
 
