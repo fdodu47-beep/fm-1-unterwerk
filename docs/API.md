@@ -11,7 +11,7 @@ when in doubt, it is short.
 - [Screen](#screen)
 - [Sound](#sound)
 - [MIDI](#midi)
-- [Storage: settings, blobs, slots](#storage-settings-blobs-slots)
+- [Storage: settings, blobs](#storage-settings-blobs)
 - [Memory and flash](#memory-and-flash)
 - [Build options](#build-options)
 - [The SMK-37](#the-smk-37)
@@ -189,29 +189,37 @@ move a beat. [kit_clock.h](#the-kit) does the rest; take it rather than measurin
 `midi_send(0xF8, 0, 0)` sends a clock, if your firmware is the master. The SMK-37 has no TRS MIDI IN (its pin is a
 key-matrix row there): `midi_get` returns only 1 on it.
 
-## Storage: settings, blobs, slots
+## Storage: settings, blobs
 
 ```c
 static int settings_load(void *p, uint32_t n);         /* 0 = loaded; else *p is left alone */
 static int settings_save(const void *p, uint32_t n);   /* 0 = saved */
 static int blob_load(uint32_t i, void *p, uint32_t n);         /* blob i of NBLOB (8): one sector each */
 static int blob_save(uint32_t i, const void *p, uint32_t n);
-static int slot_load(uint32_t i, void *p, uint32_t n);         /* slot i of NSLOT (8): SLOT_SECT (4) sectors each */
-static int slot_save(uint32_t i, const void *p, uint32_t n);
 ```
 
-| | how much | where (FM-1) | where (SMK-37) |
-| --- | --- | --- | --- |
-| settings | up to `SECTOR_MAX` (4084 B) | 0xFC000 | 0x9D000 |
-| blobs 0..7 (presets, patterns) | up to 4084 B each | 0xF4000.. | 0x9E000.. |
-| slots 0..7 (songs, samples) | up to `SLOT_MAX` (16372 B) each | 0x97000.. | 0xC2000.. |
+| | how much |
+| --- | --- |
+| settings | up to `SECTOR_MAX` (4084 B) |
+| blobs 0..7 (presets, patterns) | up to 4084 B each |
+
+Each synth keeps them in an area of its own, the settings first ([store.h](../firmware/src/store.h)):
+
+| | FM-1 | SMK-37 |
+| --- | --- | --- |
+| Pochwerk | 0x97000..0x9FFFF | 0xA6000..0xAEFFF |
+| Unterwerk | 0xA0000..0xA8FFF | 0xB0000..0xB8FFF |
+| Faltwerk | 0xA9000..0xB1FFF | 0xE1000..0xE9FFF |
+| shared until Pochwerk 0.6, Unterwerk 0.5, Faltwerk 0.4 | 0xF4000..0xFCFFF | 0x9D000..0xA5FFF |
+
+At boot a synth copies what it finds of its own in the shared place, once (`store_migrate`, store_flash.h). The length of
+a record says whose it is. Dinghy's slots are gone: the areas lie there on the FM-1.
 
 Each is kept with a magic, its length and a CRC32 ([store.h](../firmware/src/store.h)). A change of size, another
 firmware's data or a broken save reads as "nothing saved": start from your defaults then. `settings_load` and
-`blob_load` leave `p` alone when they fail; `slot_load` reads straight into `p` (no buffer that big), so on -1 it holds
-rubbish. Give your fork its own `STORE_MAGIC` (store.h), so it never takes another Dinghy fork's data for its own.
+`blob_load` leave `p` alone when they fail. Give your fork its own `STORE_MAGIC` (store.h), so it never takes another Dinghy fork's data for its own.
 
-**Save when nothing sounds.** Erasing holds the interrupts off for some 50 ms a sector (a slot: four): the sound
+**Save when nothing sounds.** Erasing holds the interrupts off for some 50 ms a sector: the sound
 drops out. `dinghy.c` saves 2 s after the last change, once all voices are silent. Flash wears out after about
 100,000 erases of a sector: never save in a loop.
 
@@ -227,8 +235,8 @@ drops out. `dinghy.c` saves 2 s after the last change, once all voices are silen
 The build prints what you use and fails above the limits.
 
 Flash (1 MiB) as Dinghy uses it: the app, the update staging area (FM-1 0xE0000, SMK-37 0xBB000, the platform's) and
-the store above. On the FM-1 the other firmwares of the family keep their data in 0x97000..0xFBFFF too; a new firmware
-simply finds its own magic missing and starts fresh. To store elsewhere, change the places in store.h and its
+the store above. On the FM-1 the other firmwares of the family keep their data in 0x97000..0xFBFFF too and may write over an area; a firmware
+then finds its own magic or the CRC wrong and starts fresh. To store elsewhere, change the places in store.h and its
 `FL_RANGE_OK`: the guard that keeps a bug from erasing anything else. On the SMK-37 the RAM flash driver refuses the
 calibration, the pairing data, the stock resources and key_mac on its own as well, whatever `FL_RANGE_OK` says.
 
@@ -249,7 +257,7 @@ In platform.c (or before `#include "platform.c"` where it says `#ifndef`):
 The app is built with `-Os`. Leave it so: with `-O2` (the unity build puts usb.c in it) the FM-1's USB-MIDI IN babbled
 on the device and the hub dropped the port (OberVave, 2026-10-13; which line -O2 breaks is not known).
 
-In tools/build.py, for your fork: `PRODUCT` (the identity), `DATA_FAMILY` (the SMK-37 store's owner tag),
+In tools/build.py, for your fork: `PRODUCT` (the identity),
 `SCREEN_NAME` and `SCREEN_COLOUR` (the update loader's screen on the FM-1: your name in your colour, while an
 install runs or after one was cut off).
 
@@ -289,8 +297,8 @@ What the SMK-37 has more:
 | `fm1_in.wheel[0]`, `[1]` | the pitch and the mod wheel, raw 0..1023; `smk_pw_bend()` (smk_wheel.h) makes the pitch wheel a self-calibrating bend |
 | `fm1_in.pad_press[pad]` | a held pad's pressure, 0..127 |
 
-The SMK-37's store is shared by the ports of the kit: at boot an owner tag ("SMK37DATA" + `DATA_FAMILY`) says whose
-data it is; anything else is cleared once, never read. Its update loader stays dark (no screen).
+The SMK-37's store is shared by the ports of the kit: at boot an owner tag ("SMK37DATA" + the family, `STORE_FAMILIES` in
+store.h) says whose data it is; a stranger's is cleared once, never read, one of the three synths' is left alone. Its update loader stays dark (no screen).
 
 ## The kit
 
@@ -338,7 +346,7 @@ Your screen, live and big in [FM-1 Mirror](https://github.com/pfkellogg/fm1-mirr
 `platform_poll()`; it returns 1 when a new viewer wants the whole screen: draw everything again. Nothing is sent unless
 the app asks. 16 KB of RAM for its queue.
 
-### kit_backup.h: settings, blobs and slots to a file and back
+### kit_backup.h: settings and blobs to a file and back
 
 OberVave's backup protocol over SysEx (`F0 7D t0 t1 cmd ...`, the file's head has it all): HELLO, READ, ERASE, WRITE,
 DONE, only within `store.h`'s regions. `BACKUP_TAG0`/`BACKUP_TAG1` name your firmware (Dinghy `'D' 'Y'`: give your

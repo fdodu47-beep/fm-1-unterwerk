@@ -13,6 +13,8 @@
  *   4 ALIVE                  -> 4 seq load usb dac, lo hi each (about once a second: 3 s without any request end the CHANGED
  *                               messages). load: the longest render since the last ALIVE, % of the time there is; usb, dac: the
  *                               gaps in the sound since power-on, modulo 16384 (platform.c). Older versions: only 4 seq
+ *   6 SCOPE div              -> 6 seq, then the points of a waveform (0..127, 64 = 0) as the app has them, div frames each, or
+ *                               none yet: ask again (only with EDIT_SCOPE; else no reply)
  *   5 (from the FM-1 alone) CHANGED: 5 n {cell lo hi}+ : cells that changed other than by SET, and those SET to
  *                               something the app did not take as it was. n counts these messages (0..127): a gap = DUMP
  *
@@ -21,6 +23,7 @@
  *   EDIT_GET(i)                a cell's value now
  *   EDIT_SET(i, v)             set it (clamp it; ignore it for a cell that only shows something)
  *   EDIT_ACT(a, arg)           do something, 0 = done, 1 = not now
+ *   EDIT_SCOPE(d, div)         (may be left out) up to 160 points of the sound now -> d, how many
  *   EDIT_TAG0, EDIT_TAG1       your firmware's two letters (as BACKUP_TAG)
  * Call edit_poll() each main-loop pass, before mirror_poll() and platform_poll(). */
 #pragma once
@@ -46,7 +49,7 @@ static int ed_room(uint32_t n) { return usb.config && SXQ - (so_w - so_r) >= (n 
 #endif
 
 static uint16_t ed_shadow[EDIT_CELLS];          /* what the page knows */
-static uint8_t ed_out[16u + 2u * EDIT_CELLS + 32u];
+static uint8_t ed_out[16u + 2u * EDIT_CELLS + 32u > 176u ? 16u + 2u * EDIT_CELLS + 32u : 176u];
 static uint8_t ed_watch, ed_cnt, ed_act_seq = 255, ed_act_rc;   /* (a seq is 7 bits: 255 = none yet) */
 static uint32_t ed_seen, ed_push_t, ed_next;
 
@@ -57,7 +60,10 @@ static uint32_t ed_handle(const uint8_t *p, uint32_t n)
 {
     static const char NAME[] = APP_NAME " " APP_VER;
     uint32_t w = 0, i;
-    if (n < 5u || p[0] != 0x7Du || p[1] != 'E' || p[2] != 'D' || p[3] > 4u) return 0;
+    if (n < 5u || p[0] != 0x7Du || p[1] != 'E' || p[2] != 'D' || p[3] > 6u || p[3] == 5u) return 0;
+#ifndef EDIT_SCOPE
+    if (p[3] == 6u) return 0;
+#endif
     ed_out[w++] = 0xF0; ed_out[w++] = 0x7D; ed_out[w++] = 'E'; ed_out[w++] = 'D'; ed_out[w++] = p[3]; ed_out[w++] = p[4];
     switch (p[3]) {
     case 0:
@@ -89,6 +95,11 @@ static uint32_t ed_handle(const uint8_t *p, uint32_t n)
         if (p[4] != ed_act_seq) { ed_act_rc = (uint8_t)EDIT_ACT(p[5], p[6]); ed_act_seq = p[4]; }
         ed_out[w++] = ed_act_rc;
         break;
+#ifdef EDIT_SCOPE
+    case 6:
+        w += EDIT_SCOPE(ed_out + w, n > 5u ? p[5] : 1u);
+        break;
+#endif
     default:
         i = audio_load(1);
         w += ed_val(ed_out + w, i > 999u ? 999u : i);

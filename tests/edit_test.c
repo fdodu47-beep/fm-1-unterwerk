@@ -230,6 +230,36 @@ int main(void)
     TAP(BTN_FX); CHECK(page == PG_MIX1);
     dump();
 
+    {   /* the morph: from kit 10 to kit 34 and back, exactly; a change on the way is the new start; a saved kit is a target too */
+        kit_t a, z;
+        CHECK(act(60, 5, 9) == 0); kit_read(9, &a); kit_read(33, &z); CHECK(!memcmp(&a, &set.kit, sizeof a));
+        CHECK(set1(EC_MTO, 33) && mo_to == 33 && !memcmp(&a, &set.kit, sizeof a) && !set.edited);
+        set1(EC_MPOS, 63); CHECK(mo_pos == 63 && set.edited && memcmp(&a, &set.kit, sizeof a));
+        CHECK(set.kit.p[P_CUTOFF] == mo_mix(a.p[P_CUTOFF], z.p[P_CUTOFF], 63) && vp[P_CUTOFF] == set.kit.p[P_CUTOFF]);
+        for (i = 0; i < NP; i++) if (MORPH_FLIP(i)) CHECK(set.kit.p[i] == a.p[i]);
+        set1(EC_MPOS, 64); for (i = 0; i < NP; i++) if (MORPH_FLIP(i)) CHECK(set.kit.p[i] == z.p[i]);
+        for (i = 0; i < 128; i++) { kit_t c; morph(33, i); c = set.kit; kit_check(&c); CHECK(!memcmp(&c, &set.kit, sizeof c)); }
+        CHECK(!memcmp(&z, &set.kit, sizeof z));
+        web_midi(0xB0, 9, 0); ms(30); CHECK(mo_pos == 0 && !memcmp(&a, &set.kit, sizeof a));
+        set1(EC_MPOS, 90); set1(EC_P + P_CUTOFF, 45); CHECK(mo_pos == 0 && set.kit.p[P_CUTOFF] == 45); a = set.kit;
+        web_button(BTN_HOME, 1); web_button(BTN_HOME, 0); ms(12); CHECK(page == PG_RHY); web_button(BTN_HOME, 1); web_button(BTN_HOME, 0); ms(12); CHECK(page == PG_PATCH);
+        web_button(BTN_HOME, 1); web_button(BTN_HOME, 0); ms(12); CHECK(page == PG_MORPH);
+        web_enc(ENC_KNOB1 + 1, 1); ms(12); CHECK(mo_pos == 1);
+        web_enc(ENC_KNOB1 + 1, -1); ms(12); CHECK(mo_pos == 0 && !memcmp(&a, &set.kit, sizeof a));
+        web_enc(ENC_KNOB1, 1); ms(12); CHECK(mo_to == 33+1);
+        web_button(BTN_HOME, 1); web_button(BTN_HOME, 0); ms(12); CHECK(page == PG_RHY);
+        set1(EC_MPOS, 127); CHECK(act(61, 5, 9) == 0 && !mo_pos && !set.edited);   /* another kit: a new start */
+    }
+    {   /* the oscilloscope: nothing yet, then 160 points; loud after a hit */
+        uint8_t dv = 4; uint32_t lo = 127, hi = 0, m;
+        set1(EC_P + P_VCA_DEC, 115); act(62, 2, 0);
+        CHECK(ask(6, 20, &dv, 1) == 7); act(63, 2, 0);
+        m = ask(6, 21, &dv, 1); CHECK(m == 7u + SC_N);
+        for (i = 0; i < SC_N; i++) { if (rep[6 + i] < lo) lo = rep[6 + i]; if (rep[6 + i] > hi) hi = rep[6 + i]; }
+        CHECK(hi > 64u && lo < 64u);
+        CHECK(act(64, 5, 0) == 0); ms(4000); dump();
+    }
+
     /* what the page holds is what the FM-1 has; no message was lost */
     for (i = 0; i < EC_N; i++) CHECK(cell[i] == ed_get(i));
     CHECK(!push_gap);

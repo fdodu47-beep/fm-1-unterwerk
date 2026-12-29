@@ -70,7 +70,7 @@ mit den eigenen Effekten; unterwegs werden nur ein paar Regler gedreht oder Note
 | **EDIT · LFO** | Seiten VCO 1 · VCO 2 |
 | **FX** (mehrmals) | Seiten MIX 1 · MIX 2 · DELAY · CHORUS · REVERB · DRIVE |
 | **ENV · ARP** | Seiten VCF · EG |
-| **HOME** | Seite RHYTHM, noch einmal: PATCHBAY |
+| **HOME** | Seite RHYTHM, noch einmal: PATCHBAY, MORPH |
 | **SEQ** | Seite SEQUENCER |
 | **GLO** | MIDI-Kanal, SYNC AUTO/INTERNAL, Tempo (REC = Tap-Tempo), SPEAKER ON/OFF; SEL zeigt die Rechenlast und Audio-Aussetzer (USB, DAC) |
 | **ALGORITHM** | Blättert durch die Seiten |
@@ -97,7 +97,12 @@ mit den eigenen Effekten; unterwegs werden nur ein paar Regler gedreht oder Note
 | CHORUS | RATE | DEPTH | MIX (0 = aus) | – | – |
 | REVERB | SIZE | DAMPING | MIX (0 = aus) | – | – |
 | DRIVE | DRIVE (0 = aus, bis +31 dB) | – | – | – | – |
+| MORPH | Ziel-Kit | MORPH | – | – | – |
 | PATCHBAY | Ausgang | Eingang | Menge ± | Kabel 1–8 | Kabel ziehen |
+
+**Morph** (HOME, bis MORPH erscheint): K1 wählt ein Ziel-Kit, K2 führt das aktuelle Kit stufenlos dorthin. Zahlen gleiten,
+Schalter springen in der Mitte, die Schritte wechseln einer nach dem anderen. Wer unterwegs einen anderen Regler dreht, macht
+den Stand zum neuen Ausgangspunkt. SAVE speichert, was gerade zu hören ist.
 
 **Effekte:** Das Delay läuft im Tempo des Sequencers oder der MIDI-Clock (T = Triole, Punkt = punktiert), der Hall ist
 Freeverb. Chorus, Delay und Hall sind nach dem Vorbild von [MES](https://github.com/fdodu47-beep/MES-ESP32). Die
@@ -158,7 +163,7 @@ Teiler und Schalter teilen 0–127 gleichmäßig unter ihren Stellungen auf.
 102–105 sind die Schritte von Sequencer 1, 106–109 die von Sequencer 2 (64 = 0).
 
 Effekte: 75 DELAY TIME, 76 FEEDBACK, 77 TONE, 78 PING PONG, 94 DELAY MIX; 79 CHORUS RATE, 95 DEPTH, 93 CHORUS MIX;
-12 REVERB SIZE, 13 DAMPING, 91 REVERB MIX; 92 DRIVE.
+12 REVERB SIZE, 13 DAMPING, 91 REVERB MIX; 92 DRIVE. 9 MORPH.
 
 ### Kits
 
@@ -177,9 +182,11 @@ Nach einem erneuten Speichern auf einem Platz liest 0.2 diesen Platz (und die Pl
 Arbeitsstand wird 2 s nach der letzten Änderung gesichert, sobald der Sequencer steht und nichts klingt. Ein Drone
 verklingt nie: dort sichert SAVE im Stopp sofort, mit einer kurzen Tonlücke.
 
-**Beim Wechsel der Firmware:** Pochwerk, Unterwerk und Faltwerk benutzen denselben Speicher im FM-1. Wer in der
-einen ein Kit speichert, überschreibt die Kits der anderen auf diesem Speicherplatz. Eigene Kits vorher im Editor als
-Datei sichern.
+**Beim Wechsel der Firmware** behalten Pochwerk, Unterwerk und Faltwerk ihre Kits: Jeder Synth hat seinen eigenen Platz im
+Flash. Bis Pochwerk 0.6, Unterwerk 0.5 und Faltwerk 0.4 teilten sie sich einen. Was dort von Unterwerk liegt, übernimmt die
+neue Version beim ersten Start; die Kits der anderen bleiben für diese liegen. Damit nichts mehr überschrieben wird, alle drei
+aktualisieren. Eine ältere Version sieht Kits nicht, die danach gespeichert wurden. Andere FM-1-Firmwares und die
+Original-Firmware können den Platz überschreiben: eigene Kits vorher im Editor als Datei sichern.
 
 ## Am PC bearbeiten
 
@@ -190,6 +197,10 @@ anschließen, **FM-1 verbinden** drücken und dem Browser MIDI erlauben. Alle Re
 Patchbay und die Kits liegen auf einer Seite; was am FM-1 gedreht wird, erscheint dort, und umgekehrt. Kits lassen sich
 als Datei sichern und wieder laden. Oben stehen Rechenlast, Spitze und
 Audio-Aussetzer des FM-1, daneben die Version der Firmware; rechts lässt sich die Seite auf Englisch umstellen. **Ohne FM-1 ausprobieren** startet dieselbe Firmware simuliert in der Seite.
+
+**Werkzeuge im Editor:** Rückgängig und Wiederholen (Strg+Z, Strg+Umschalt+Z), A/B-Vergleich zweier Fassungen, Würfel für
+Klang, Kabel und Effekte in drei Stärken (VCO-Tonhöhen im passenden Intervall), Morph und ein Oszilloskop. Editor und Firmware aus demselben
+Release benutzen.
 
 Braucht Firmware 0.3 oder neuer. Unter Windows kann oft nur ein Programm den FM-1 per MIDI benutzen: DAW und
 FM-1 Mirror schließen, wenn die Seite ihn nicht erreicht. Der Computer zeigt das Gerät als „Unterwerk FM-1“.
@@ -228,6 +239,7 @@ WAV, Bildschirm als PNG). Tabellen neu: `python3 tools/unterwerk_tables.py`.
 | `firmware/src/unterwerk_tables.h` | Frequenz-, Filter-, Hüllkurven- und JI-Tabellen (aus `tools/unterwerk_tables.py`) |
 | `web/` | Der Browser-Emulator (`index.html`) und der Editor (`editor.html`) |
 | `firmware/src/kit_fx.h` | Die Effekte: Drive, Chorus, Delay, Reverb |
+| `firmware/src/kit_morph.h`, `kit_scope.h` | Der Morph, das Oszilloskop des Editors |
 | `firmware/src/unterwerk_edit.h`, `kit_edit.h` | Was der Editor sieht und setzt, die MIDI-CCs; sein SysEx-Protokoll |
 | `tools/demos.py`, `docs/demos/` | Die Demo-Sounds und wie sie entstehen |
 | `tools/unterwerk_font.py` | Die große Schrift (Terminus Bold) |
@@ -235,7 +247,7 @@ WAV, Bildschirm als PNG). Tabellen neu: `python3 tools/unterwerk_tables.py`.
 
 Paket-Identität `FM-1_95N`. Vor einer Aufnahme in den Firmware Hub prüfen, dass `95N` dort frei ist.
 M-UPGRADE nimmt keine Datei an, deren Nummer schon auf dem Gerät läuft. Testbuilds aus dem Workflow bekommen deshalb
-reihum 955 bis 959 (`--test-build`), lokale Builds ohne Angabe bleiben bei 950.
+reihum 956 bis 959 (`--test-build`), lokale Builds ohne Angabe bleiben bei 950.
 
 ## Lizenz
 

@@ -29,12 +29,16 @@ run "FM-1 basics: GLOBAL page, click, PLAY, a MIDI clock, bend, sustain, CC 7, a
 run "USB audio under load: the ring never runs dry (usb.c, platform.c)" python3 tests/uac_ring_test.py
 run "MIDI clock sync: locked to a master for 5 minutes, no drift (kit_clock.h)" python3 tests/clock_sync_test.py
 $CC -Ifirmware/hal -Ifirmware/src -o "$OUT/backup_test" tests/backup_test.c
+for b in 0 1; do
+    $CC -DBOARD_SMK37=$b -Ifirmware/hal -Ifirmware/src -o "$OUT/store_test$b" tests/store_test.c
+    run "the store, board $b (1: SMK-37): each synth its own area, the old kits taken over once, the others' left alone" "$OUT/store_test$b"
+done
 run "backup over SysEx: HELLO, READ, ERASE, WRITE, DONE, the region guard (kit_backup.h)" "$OUT/backup_test"
 $CC -ffreestanding -DDINGHY_HOST -DFM1_WEB -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/edit_test" tests/edit_test.c
 run "the editor over SysEx: HELLO, DUMP, SET, ACT, what the panel changes; the MIDI CCs (kit_edit.h, unterwerk_edit.h)" "$OUT/edit_test"
 
 $CC -DBOARD_SMK37=1 -Ifirmware/hal -o "$OUT/smk_flash_test" tests/smk_flash_test.c
-run "SMK-37 flash map: settings, blobs, owner tag, slots in the store; never the head, BTIF/USRTRIM, USR, key_mac" "$OUT/smk_flash_test"
+run "SMK-37 flash map: settings, blobs, owner tag in the store; never the head, BTIF/USRTRIM, USR, key_mac" "$OUT/smk_flash_test"
 $CC -o "$OUT/smk_wheel_test" tests/smk_wheel_test.c
 run "SMK-37 pitch wheel: the bend is back to 0 at rest, however slowly the wheel was moved" "$OUT/smk_wheel_test"
 

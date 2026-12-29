@@ -28,8 +28,8 @@ works: `./build.sh` and `tests/run_host.sh` (see the [README](../README.md)).
 - The package file names (`dinghy.fwsc`) are in `tools/build.py` and `.github/workflows/release.yml`: search for
   `dinghy`.
 - The update loader's screen (FM-1) shows `SCREEN_NAME` in `SCREEN_COLOUR` (RGB565), both in `tools/build.py`.
-- Your data: a `STORE_MAGIC` of your own in `firmware/src/store.h`, so your firmware never reads another Dinghy fork's
-  settings as its own; for the SMK-37 also `DATA_FAMILY` in `tools/build.py` (the store's owner tag, 1..7 of A-Z 0-9).
+- Your data: a `STORE_MAGIC` of your own in `firmware/src/store.h`, so your firmware never reads another fork's settings as
+  its own; for the SMK-37 also a family of your own in `STORE_FAMILIES` there (the owner tag, 1..7 of A-Z 0-9).
 - Make your own logo; `assets/logo.svg` is Dinghy's.
 
 ## 3. Your package identity
