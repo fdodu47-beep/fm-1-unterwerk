@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unterwerk im Browser</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMTgiIGZpbGw9IiMxNDE0MTQiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMCAxMCkgc2NhbGUoLjc5KSI+PHBhdGggZD0iTTQgMThoMTZ2MTBhOCA4IDAgMCAxLTE2IDB6IiBmaWxsPSIjNDZiZWZmIi8+PHBhdGggZD0iTTI4IDE4aDE2djI4YTggOCAwIDAgMS0xNiAweiIgZmlsbD0iIzQ2YmVmZiIvPjxwYXRoIGQ9Ik01MiAxOGgxNnY0NmE4IDggMCAwIDEtMTYgMHoiIGZpbGw9IiM0NmJlZmYiLz48cGF0aCBkPSJNNzYgMThoMTZ2NjRhOCA4IDAgMCAxLTE2IDB6IiBmaWxsPSIjNDZiZWZmIi8+PHJlY3QgeD0iMiIgeT0iNCIgd2lkdGg9IjkyIiBoZWlnaHQ9IjEwIiBmaWxsPSIjZmZmIi8+PC9nPjwvc3ZnPg==">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a workbench page for a synth firmware: the instrument first, the manual underneath (Unterwerk)
+   IDEA: the FM-1 itself, a dark pocket synth on the desk, running the firmware for real
+   PICTURE: the panel: screen, encoders, buttons with their Unterwerk roles, the 27 keys
+   COLOUR and TYPE: graphite body, sky blue like the firmware's screen; Barlow Condensed for the silkscreen
+   LAYOUT: modest title, the device full width, then two columns of how-to */
+:root{color-scheme:light dark;--bg:light-dark(#e9e7e2,#121212);--ink:light-dark(#1b1b1b,#e7e5e0);--soft:light-dark(#5c5a55,#a3a09a);
+  --body:#262626;--body2:#1c1c1c;--edge:#3a3a3a;--silk:#c9c6bf;--amber:#2cb4ff;--amberglow:#8fd6ff;--key:#f2f0ea;--keyb:#161616}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,44px) max(4vw,14px)}
+h1{font:700 clamp(30px,4.4vw,46px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 6px;text-wrap:balance;display:flex;align-items:center;gap:.3em}
+h1 svg{width:1.15em;height:1.15em;flex:none}h1 .a{fill:light-dark(#0a7fc2,#46beff)}
+.lead{margin:0;color:var(--soft);max-width:70ch}
+.wrap{max-width:1240px;margin:0 auto}
+.dev{margin-top:20px;background:linear-gradient(180deg,var(--body),var(--body2));border:1px solid var(--edge);border-radius:22px;
+  padding:clamp(14px,2.2vw,28px);box-shadow:0 18px 40px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.07);color:var(--silk);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.top{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start}
+.scr{position:relative;aspect-ratio:1;background:#000;border-radius:10px;border:6px solid #0b0b0b;box-shadow:inset 0 0 0 1px #333}
+.scr canvas{width:100%;height:100%;display:block;image-rendering:pixelated;border-radius:4px}
+.power{position:absolute;inset:0;display:grid;place-content:center;gap:12px;text-align:center;background:rgba(0,0,0,.82);border-radius:4px}
+.power button{font:600 22px "Barlow Condensed",sans-serif;letter-spacing:.02em;background:var(--amber);color:#111;border:0;border-radius:999px;padding:14px 30px;cursor:pointer}
+.power p{margin:0;color:#aaa;font-size:14px;max-width:30ch}
+.lbl{font:600 13px/1.1 "Barlow Condensed",sans-serif;color:var(--silk);text-align:center}
+.sub{font:500 12px/1.1 "Barlow Condensed",sans-serif;color:var(--amber);text-align:center;min-height:13px}
+.encs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 10px}
+.enc{display:grid;justify-items:center;gap:4px;cursor:ns-resize}
+.knob{width:clamp(46px,6vw,62px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#5a5a5a,#232323 70%);
+  box-shadow:0 4px 8px rgba(0,0,0,.5),inset 0 1px 1px rgba(255,255,255,.2);position:relative}
+.knob i{position:absolute;left:calc(50% - 2px);top:6%;width:4px;height:34%;background:var(--key);border-radius:2px;transform-origin:50% 128%}
+.enc:focus-visible .knob,.btn:focus-visible,.k:focus-visible{outline:2px solid var(--amberglow);outline-offset:3px}
+.btns{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px 8px;margin-top:18px}
+.bw{display:grid;justify-items:center;gap:4px}
+.btn{width:100%;max-width:58px;height:34px;border-radius:8px;border:0;background:linear-gradient(#3c3c3c,#2a2a2a);box-shadow:0 3px 0 #111,inset 0 1px 0 rgba(255,255,255,.12);
+  cursor:pointer;position:relative}
+.btn::after{content:"";position:absolute;left:50%;top:8px;width:16px;height:4px;margin-left:-8px;border-radius:2px;background:#1b3a4f}
+.btn.on::after{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+.btn:active,.btn.dn{transform:translateY(2px);box-shadow:0 1px 0 #111}
+.mrow{display:flex;align-items:center;gap:10px;margin-top:18px}
+.mrow input{flex:1;accent-color:var(--amber);height:44px}
+.kbs{overflow-x:auto;margin-top:clamp(16px,2.4vw,26px);padding-bottom:4px}.kb{position:relative;height:clamp(130px,16vw,170px);min-width:620px}
+.k{position:absolute;top:0;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font:600 11px/1.1 "Barlow Condensed",sans-serif}
+.k.w{height:100%;background:var(--key);color:#444;border-radius:0 0 6px 6px;box-shadow:inset 0 -6px 0 #d2cfc6,0 2px 0 #000;padding-bottom:12px}
+.k.b{height:60%;background:var(--keyb);color:#bbb;border-radius:0 0 5px 5px;z-index:2;box-shadow:inset 0 -5px 0 #000,0 2px 2px rgba(0,0,0,.5);padding-bottom:9px}
+.k.dn.w{background:#c4e9ff}.k.dn.b{background:#14405a}
+.k .led{width:8px;height:8px;border-radius:50%;background:#1b3a4f;margin-bottom:6px}
+.k.on .led{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+.k.b .led{width:6px;height:6px}
+.status{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px;font-size:13px;color:#9a978f}
+.status button{font:600 13px Barlow,sans-serif;background:#333;color:#ddd;border:1px solid #444;border-radius:8px;padding:8px 12px;cursor:pointer;min-height:36px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,48px)}
+h2{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{text-align:left;padding:6px 8px;border-bottom:1px solid light-dark(#cfccc4,#2e2e2e);vertical-align:top}
+th{font:600 14px "Barlow Condensed",sans-serif;color:var(--soft)}
+td:first-child{white-space:nowrap;font-weight:500}
+kbd{font:500 13px Barlow,sans-serif;background:light-dark(#fff,#262626);border:1px solid light-dark(#c8c4ba,#3a3a3a);border-radius:5px;padding:1px 6px}
+.note{font-size:13px;color:var(--soft);margin-top:10px}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}.scr{max-width:480px;margin:0 auto;width:100%}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}td:first-child{white-space:normal}.btns{grid-template-columns:repeat(4,minmax(0,1fr))}.encs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <h1><svg viewBox="0 0 96 96" aria-hidden="true"><path d="M4 18h16v10a8 8 0 0 1-16 0z" class="a"/><path d="M28 18h16v28a8 8 0 0 1-16 0z" class="a"/><path d="M52 18h16v46a8 8 0 0 1-16 0z" class="a"/><path d="M76 18h16v64a8 8 0 0 1-16 0z" class="a"/><rect x="2" y="4" width="92" height="10" fill="currentColor"/></svg>Unterwerk im Browser</h1>
+  <p class="lead">Dieselbe <code>unterwerk.c</code> wie auf dem FM-1, als WebAssembly gegen ein nachgebautes Panel: zwei Oszillatoren mit je zwei Subharmonischen, zwei 4-Step-Sequencer, vier Rhythmusgeneratoren. Einschalten, PLAY drücken, an den Encodern drehen (Mausrad, Ziehen oder Tippen links/rechts). Die Polyrhythmen stellst du auf <strong>HOME</strong> (<a href="#" id="gorhythm">hier</a>) ein, <strong>HOME</strong> ein zweites Mal öffnet die <strong>Patchbay</strong>.</p>
+  <div class="dev" id="dev">
+    <div class="top">
+      <div class="scr"><canvas id="cv" width="240" height="240"></canvas>
+        <div class="power" id="power"><button id="on" type="button">Einschalten</button><p>Der Ton startet erst nach einem Klick, so verlangt es der Browser.</p></div></div>
+      <div>
+        <div class="encs" id="encs"></div>
+        <div class="btns" id="btns"></div>
+        <div class="mrow"><span class="lbl">MASTER</span><input id="master" type="range" min="0" max="100" value="80" aria-label="Master-Lautstärke"></div>
+      </div>
+    </div>
+    <div class="kbs"><div class="kb" id="kb"></div></div>
+    <div class="status"><span id="st">Aus</span><button id="midi" type="button">MIDI-Eingang verbinden</button><button id="reset" type="button">Werkszustand</button></div>
+  </div>
+  <p class="note">Unterwerk <span id="ver"></span> · nach dem Vorbild des Moog Subharmonicon · inoffiziell, nicht verbunden mit Moog Music oder M-VAVE · GPL-3.0</p>
+</div></section>
+<section class="band"><div class="wrap cols">
+  <div>
+    <h2>Panel</h2>
+    <table><thead><tr><th>Bedienelement</th><th>Funktion</th></tr></thead><tbody>
+      <tr><td>EDIT · LFO</td><td>VCO 1 · VCO 2: Frequenz, Teiler SUB 1 und SUB 2 (/1…/16), SEQ ASSIGN (OSC, SUB 1, SUB 2 oder Kombination); SEL = Welle</td></tr>
+      <tr><td>FX noch öfter</td><td>Effekte: DELAY (SEL: PING PONG/MONO) · CHORUS · REVERB · DRIVE; MIX aufdrehen</td></tr>
+      <tr><td>FX (zweimal: MIX 2)</td><td>Pegel VCO, SUB 1, SUB 2; dazu QUANTIZE (12-ET, 8-ET, 12-JI, 8-JI) und SEQ OCT (±1/±2/±5)</td></tr>
+      <tr><td>ENV · ARP</td><td>VCF: Cutoff, Resonanz, EG-Menge, Glide · EG: Attack/Decay für VCF und VCA; SEL = EG aus (Drone)</td></tr>
+      <tr><td>HOME</td><td>RHYTHM: K1–K4 teilen den Takt durch 1–16; SELECT wählt den Rhythmus, SEL schickt ihn an SEQ 1, SEQ 2, beide oder nirgends</td></tr>
+      <tr><td>HOME (zweimal)</td><td>PATCHBAY: SELECT oder K4 wählt das Kabel, K1 den Ausgang, K2 den Eingang, K3 die Menge (±), SEL zieht es</td></tr>
+      <tr><td>SEQ</td><td>SEQUENCER: Tempo, Wert des gewählten Schritts, Clock-Teiler, Logik OR/XOR</td></tr>
+      <tr><td>PLAY · REC</td><td>RUN/STOP · ADVANCE (auf GLOBAL: Tap-Tempo)</td></tr>
+      <tr><td>PRESETS · SAVE</td><td>Kit 1–64 · Kit speichern</td></tr>
+      <tr><td>Tasten F3–F4 weiß</td><td>Schritte 1·1–1·4 (Sequencer 1) und 2·1–2·4 (Sequencer 2)</td></tr>
+      <tr><td>F#3 · G#3 · A#3</td><td>TRIGGER · ADVANCE · RESET</td></tr>
+      <tr><td>C#4 · D#4</td><td>Zufällige Schritte für Sequencer 1 · 2</td></tr>
+      <tr><td>F#4 – G5</td><td>Transponieren und anspielen, gehalten transponieren sie die Sequenz</td></tr>
+    </tbody></table>
+  </div>
+  <div>
+    <h2>Rechnertastatur</h2>
+    <table><thead><tr><th>Taste</th><th>Wirkung</th></tr></thead><tbody>
+      <tr><td><kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> <kbd>V</kbd> <kbd>B</kbd> <kbd>N</kbd> <kbd>M</kbd> <kbd>,</kbd></td><td>Schritte 1·1–1·4 und 2·1–2·4 (weiße Tasten F3–F4)</td></tr>
+      <tr><td><kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>H</kbd> <kbd>J</kbd></td><td>TRIGGER · ADVANCE · RESET · Zufall Seq 1 · Seq 2</td></tr>
+      <tr><td><kbd>1</kbd> … <kbd>I</kbd></td><td>Obere Reihe: F#4 bis G5 chromatisch</td></tr>
+      <tr><td><kbd>Leertaste</kbd></td><td>PLAY</td></tr>
+      <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Den zuletzt berührten Encoder drehen</td></tr>
+    </tbody></table>
+    <p class="note">Gespeicherte Kits und Einstellungen bleiben in diesem Browser. Web MIDI funktioniert nur, wo der Browser es der Seite erlaubt.</p>
+  </div>
+</div></section>
+<script>
+{
+const WASM_B64 = "@WASM_B64@";
+const VERSION = "@VERSION@";
+document.getElementById('ver').textContent = VERSION;
+const ENC = [[0,'SELECT','Schritt / Rhythmus'],[1,'ALGORITHM','Seite'],[6,'PRESETS','Kit'],[-1,'',''],[2,'K1',''],[3,'K2',''],[4,'K3',''],[5,'K4','']];
+const BTN = [[6,'EDIT','VCO 1'],[5,'LFO','VCO 2'],[2,'FX','MIX 1/2'],[4,'ENV','VCF'],[10,'ARP','EG'],[11,'SEQ','SEQUENCER'],[7,'GLO','GLOBAL'],
+  [0,'OCT−','Oktave'],[1,'OCT+','Oktave'],[3,'SEL','Schalter'],[8,'HOME','RHYTHM/PATCH'],[9,'SAVE','Speichern'],[13,'REC','Advance'],[12,'PLAY','Run/Stop']];
+const FUNC = {1:'TRIG',3:'ADV',5:'RST',8:'RND 1',10:'RND 2'}, STEP = {0:'1·1',2:'1·2',4:'1·3',6:'1·4',7:'2·1',9:'2·2',11:'2·3',12:'2·4'};
+const KEYMAP = {z:0,s:1,x:2,d:3,c:4,f:5,v:6,b:7,h:8,n:9,j:10,m:11,',':12,'1':13,q:14,'2':15,w:16,'3':17,e:18,r:19,'5':20,t:21,'6':22,y:23,u:24,'8':25,i:26};
+const $ = (id) => document.getElementById(id);
+let x = null, mem = null, ctx = null, gain = null, keys = 0, mouseKeys = 0, lastEnc = 2, writes = -1, encPos = {};
+
+/* ---- the panel */
+$('encs').innerHTML = ENC.map(([id,l,s]) => id < 0 ? '<div></div>' :
+  `<div class="enc" tabindex="0" role="slider" aria-label="${l}" data-e="${id}"><div class="knob"><i></i></div><div class="lbl">${l}</div><div class="sub">${s}</div></div>`).join('');
+$('btns').innerHTML = BTN.map(([id,l,s]) => `<div class="bw"><button class="btn" type="button" data-b="${id}" aria-label="${l}"></button><div class="lbl">${l}</div><div class="sub">${s}</div></div>`).join('');
+{
+  const blacks = [1,3,5,8,10,13,15,17,20,22,25], whites = [];
+  for (let k = 0; k < 27; k++) if (!blacks.includes(k)) whites.push(k);
+  const W = 100 / whites.length;
+  $('kb').innerHTML = Array.from({length: 27}, (_, k) => {
+    const b = blacks.includes(k), wi = whites.filter(w => w < k).length;
+    const left = b ? wi * W - W * 0.32 : wi * W, width = b ? W * 0.64 : W - 0.3;
+    const lab = STEP[k] ? STEP[k] : FUNC[k] || '';
+    return `<button class="k ${b ? 'b' : 'w'}" type="button" data-k="${k}" style="left:${left}%;width:${width}%" aria-label="Taste ${k + 1}"><span class="led"></span>${lab}</button>`;
+  }).join('');
+}
+
+function turn(id, n) {
+  if (!n) return;
+  lastEnc = id;
+  encPos[id] = (encPos[id] || 0) + n;
+  const el = document.querySelector(`.enc[data-e="${id}"] i`);
+  if (el) el.style.transform = `rotate(${encPos[id] * 18}deg)`;
+  if (x) x.web_enc(id, n);
+}
+for (const el of document.querySelectorAll('.enc')) {
+  const id = +el.dataset.e;
+  let y0 = null, acc = 0, moved = false;
+  el.addEventListener('wheel', (e) => { e.preventDefault(); turn(id, e.deltaY < 0 ? 1 : -1); }, {passive: false});
+  el.addEventListener('pointerdown', (e) => { y0 = e.clientY; acc = 0; moved = false; el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointermove', (e) => {
+    if (y0 === null) return;
+    acc += y0 - e.clientY; y0 = e.clientY;
+    while (Math.abs(acc) >= 8) { moved = true; turn(id, acc > 0 ? 1 : -1); acc -= Math.sign(acc) * 8; }
+  });
+  el.addEventListener('pointerup', (e) => {
+    if (y0 !== null && !moved) { const r = el.querySelector('.knob').getBoundingClientRect(); turn(id, e.clientX >= r.left + r.width / 2 ? 1 : -1); }
+    y0 = null;
+  });
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); turn(id, 1); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); turn(id, -1); }
+  });
+  el.addEventListener('focus', () => { lastEnc = id; });
+}
+for (const el of document.querySelectorAll('.btn')) {
+  const id = +el.dataset.b;
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('dn'); if (x) x.web_button(id, 1); });
+  const up = () => { if (el.classList.contains('dn')) { el.classList.remove('dn'); if (x) x.web_button(id, 0); } };
+  el.addEventListener('pointerup', up); el.addEventListener('pointerleave', up);
+  el.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); e.stopPropagation(); if (x) { x.web_button(id, 1); x.web_button(id, 0); } } });
+}
+function sendKeys() { if (x) x.web_keys(keys | mouseKeys); for (const el of document.querySelectorAll('.k')) el.classList.toggle('dn', !!(((keys | mouseKeys) >>> +el.dataset.k) & 1)); }
+for (const el of document.querySelectorAll('.k')) {
+  const bit = 1 << +el.dataset.k;
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); mouseKeys |= bit; sendKeys(); });
+  const up = () => { mouseKeys &= ~bit; sendKeys(); };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+}
+addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input')) return;
+  const k = KEYMAP[e.key.toLowerCase()];
+  if (k !== undefined) { e.preventDefault(); if (!e.repeat) { keys |= 1 << k; sendKeys(); } return; }
+  if (e.key === ' ' && !e.target.closest('button,.enc')) { e.preventDefault(); if (!e.repeat && x) { x.web_button(12, 1); x.web_button(12, 0); } }
+  if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !e.target.closest('.enc')) { e.preventDefault(); turn(lastEnc, e.key === 'ArrowUp' ? 1 : -1); }
+});
+addEventListener('keyup', (e) => { const k = KEYMAP[e.key.toLowerCase()]; if (k !== undefined) { keys &= ~(1 << k); sendKeys(); } });
+addEventListener('blur', () => { keys = 0; mouseKeys = 0; sendKeys(); });
+
+/* ---- the screen and the LEDs */
+const cv = $('cv'), g2 = cv.getContext('2d'), img = g2.createImageData(240, 240);
+g2.fillStyle = '#000'; g2.fillRect(0, 0, 240, 240);
+function frame() {
+  if (x) {
+    const fb = new Uint16Array(x.memory.buffer, x.web_fb(), 240 * 240), d = img.data;
+    for (let i = 0, j = 0; i < 57600; i++, j += 4) {
+      const c = fb[i];
+      d[j] = (c >> 11) * 255 / 31; d[j + 1] = (c >> 5 & 63) * 255 / 63; d[j + 2] = (c & 31) * 255 / 31; d[j + 3] = 255;
+    }
+    g2.putImageData(img, 0, 0);
+    const lo = x.web_leds_lo() >>> 0, hi = x.web_leds_hi() >>> 0;
+    for (const el of document.querySelectorAll('.btn')) el.classList.toggle('on', !!((lo >>> +el.dataset.b) & 1));
+    for (const el of document.querySelectorAll('.k')) {
+      const b = 14 + +el.dataset.k;
+      el.classList.toggle('on', !!((b < 32 ? lo >>> b : hi >>> (b - 32)) & 1));
+    }
+    const w = x.web_store_writes();
+    if (w !== writes) { writes = w; save(); }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---- the flash this browser keeps */
+const KEY = 'fm1-unterwerk-flash-v1', OLD_KEY = 'fm1-subh-flash-v1';   /* OLD_KEY: kits saved before the new name, read until something is saved */
+function save() {
+  try {
+    const b = new Uint8Array(x.memory.buffer, x.web_store(), x.web_store_size());
+    let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+    localStorage.setItem(KEY, btoa(s));
+  } catch (e) {}
+}
+function restore() {
+  try {
+    const s = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY); if (!s) return;
+    const raw = atob(s), b = new Uint8Array(x.memory.buffer, x.web_store(), x.web_store_size());
+    if (raw.length !== b.length) return;
+    for (let i = 0; i < raw.length; i++) b[i] = raw.charCodeAt(i);
+  } catch (e) {}
+}
+
+/* ---- power on */
+async function boot() {
+  $('on').disabled = true; $('on').textContent = 'Startet …';
+  try {
+    const bin = Uint8Array.from(atob(WASM_B64), (c) => c.charCodeAt(0));
+    const { instance } = await WebAssembly.instantiate(bin, {});
+    x = instance.exports;
+    restore();
+    x.web_init();
+    writes = x.web_store_writes();
+    ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
+    gain = ctx.createGain(); gain.gain.value = (+$('master').value / 100) ** 2;
+    const proc = ctx.createScriptProcessor(1024, 0, 2);
+    proc.onaudioprocess = (ev) => {
+      const L = ev.outputBuffer.getChannelData(0), R = ev.outputBuffer.getChannelData(1), n = L.length;
+      x.web_render(n);
+      const o = new Float32Array(x.memory.buffer, x.web_out(), 2 * n);
+      for (let i = 0; i < n; i++) { L[i] = o[2 * i]; R[i] = o[2 * i + 1]; }
+    };
+    proc.connect(gain); gain.connect(ctx.destination);
+    await ctx.resume();
+    $('power').remove();
+    $('st').textContent = `Läuft · ${ctx.sampleRate} Hz`;
+    sendKeys();
+  } catch (e) {
+    $('on').textContent = 'Start fehlgeschlagen';
+    $('power').querySelector('p').textContent = 'Dieser Browser oder diese Umgebung lässt WebAssembly oder Web Audio nicht zu: ' + e.message;
+  }
+}
+$('on').addEventListener('click', boot);
+$('master').addEventListener('input', () => { if (gain) gain.gain.value = (+$('master').value / 100) ** 2; });
+$('reset').addEventListener('click', () => {
+  if ($('reset').dataset.sure) { try { localStorage.removeItem(KEY); localStorage.removeItem(OLD_KEY); } catch (e) {} location.reload(); return; }
+  $('reset').dataset.sure = '1'; $('reset').textContent = 'Wirklich? Alle Kits löschen';
+  setTimeout(() => { delete $('reset').dataset.sure; $('reset').textContent = 'Werkszustand'; }, 4000);
+});
+$('midi').addEventListener('click', async () => {
+  try {
+    const acc = await navigator.requestMIDIAccess();
+    let n = 0;
+    for (const inp of acc.inputs.values()) {
+      n++;
+      inp.onmidimessage = (m) => { const d = m.data; if (x && d.length) x.web_midi(d[0], d[1] || 0, d[2] || 0); };
+    }
+    $('midi').textContent = n ? `MIDI: ${n} Eingang${n > 1 ? 'e' : ''}` : 'Kein MIDI-Gerät gefunden';
+  } catch (e) { $('midi').textContent = 'Web MIDI hier nicht erlaubt'; }
+});
+$('gorhythm').addEventListener('click', (e) => {
+  e.preventDefault();
+  if (!x) { $('on').focus(); $('power').querySelector('p').textContent = 'Erst einschalten, dann HOME drücken.'; return; }
+  x.web_button(8, 1); x.web_button(8, 0);
+});
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

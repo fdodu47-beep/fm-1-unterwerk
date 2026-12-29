@@ -1,0 +1,31 @@
+# The effects: kit 1 runs, FX three times = DELAY, mix up, SEL = MONO and back, FX = CHORUS, REVERB, DRIVE; STOP: the echoes go
+# on; HOME twice = PATCHBAY, cable 1 to an effect's jack
+400 btn 12
+500 btn 2
+600 btn 2
+700 btn 2
+900 enc 5 20
+905 enc 5 20
+1000 shot
+1500 enc 2 -1
+2000 btn 3
+2300 btn 3
+2500 btn 2
+2600 enc 4 20
+2605 enc 4 10
+2900 shot
+3000 btn 2
+3100 enc 4 20
+3300 shot
+3400 btn 2
+3500 enc 2 14
+3700 shot
+4000 btn 12
+4600 btn 12
+5000 btn 8
+5100 btn 8
+5200 enc 2 9
+5300 enc 3 17
+5600 shot
+7000 btn 12
+10000 end

@@ -1,0 +1,137 @@
+# Unterwerk (from Dinghy, as Pochwerk): build the packages on GitHub, run the host tests, and on a tag vX.Y publish the release with a build
+# attestation (actions/attest-build-provenance): the Firmware Hub shows "Built from source" for exactly these files.
+# The JieLi toolchain comes from pkgman.jieliapp.com (tools/get_toolchain.sh), the AC79 SDK from gitee.com, as in
+# sloopDX's and OberVave's workflows. Run by hand (workflow_dispatch) for a test build without a release.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      name:
+        description: 'The draft release to (re)place with this test build'
+        default: dev-build
+      release:
+        description: 'Instead of a test build: X.Y, build tag vX.Y again and put the files on its release'
+        default: ''
+
+env:
+  REL: ${{ github.ref_type == 'tag' && github.ref_name || (inputs.release && format('v{0}', inputs.release)) || '' }}
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write          # the release on a tag
+      id-token: write          # the attestation's signing identity
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.REL }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Python packages
+        run: python3 -m pip install Pillow
+
+      - name: JieLi toolchain (pkgman.jieliapp.com)
+        run: sh tools/get_toolchain.sh
+
+      - name: JieLi AC79 SDK (three files of it are placed in the package)
+        run: |
+          for i in 1 2 3; do                     # (gitee.com drops a clone now and then: try again)
+            git clone --depth 1 --branch AC79NN_SDK_V1.2.1_2023-12-13 \
+                https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git ~/fw-AC79_AIoT_SDK && break
+            rm -rf ~/fw-AC79_AIoT_SDK
+            sleep 20
+          done
+          test -d ~/fw-AC79_AIoT_SDK
+
+      - name: Build (the SMK-37 first, the FM-1 last, as the tests expect)
+        run: |
+          BOARD=smk37 sh build.sh
+          BOARD=smk37 MODEL=elite sh build.sh
+          BOARD=smk37 MODEL=mke sh build.sh
+          sh build.sh --test-build "$GITHUB_RUN_NUMBER"   # (a new identity each run: M-UPGRADE refuses the one already installed)
+
+      - name: Host tests
+        run: sh tests/run_tests.sh
+
+      - name: Browser emulator and editor (web/build.sh -> build/web/index.html, editor.html)
+        run: |
+          command -v wasm-ld >/dev/null || sudo apt-get install -y lld
+          sh web/build.sh
+
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true   # (the account's artifact quota may be full: the draft release below carries the files)
+        with:
+          name: unterwerk-web
+          path: build/web/index.html
+          retention-days: 1   # nur Zwischenablage im Lauf – fertige Dateien liegen im Release bzw. Branch
+          if-no-files-found: error
+
+      - name: Release packages (tags only)
+        if: env.REL != ''
+        run: |
+          V="${REL#v}"
+          BOARD=smk37 sh build.sh --release "$V"
+          BOARD=smk37 MODEL=elite sh build.sh --release "$V"
+          BOARD=smk37 MODEL=mke sh build.sh --release "$V"
+          sh build.sh --release "$V"
+          APP_VER="$V" sh web/build.sh && cp build/web/index.html build/unterwerk-web.html && cp build/web/editor.html build/unterwerk-editor.html
+          ls -l build/unterwerk-"$V"*.fwsc
+          (cd build && sha256sum unterwerk-"$V"*.fwsc > SHA256SUMS)
+
+      - name: Test build as a draft release "dev-build", or the name given (manual runs only; a draft makes no tag and only the owner sees it)
+        if: github.event_name == 'workflow_dispatch' && env.REL == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ inputs.name }}
+        run: |
+          cp build/web/index.html build/unterwerk-web.html
+          cp build/web/editor.html build/unterwerk-editor.html
+          ID=$(python3 -c 'import sys; sys.path.insert(0, "tools"); import fm1_install as I; print(I.product_of(open("build/unterwerk.fwsc", "rb").read()))')
+          gh release delete "$NAME" --yes --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
+          gh release create "$NAME" --draft --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "Testbuild $ID, $(git rev-parse --short HEAD)" --notes "Automatic test build of $GITHUB_SHA (not a release), identity $ID." \
+              build/unterwerk.fwsc build/unterwerk-web.html build/unterwerk-editor.html
+
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true   # (the account's artifact quota may be full: the draft release below carries the files)
+        with:
+          name: unterwerk-fwsc
+          path: build/unterwerk*.fwsc
+          retention-days: 1   # nur Zwischenablage im Lauf – fertige Dateien liegen im Release bzw. Branch
+          if-no-files-found: error
+
+      - name: Attest the packages (tags only)
+        if: env.REL != ''
+        continue-on-error: true   # (GitHub attests public repositories only: a private one still gets its release)
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: build/unterwerk-[0-9]*.fwsc
+
+      - name: Release notes from CHANGELOG.md (tags only)
+        if: env.REL != ''
+        run: |
+          awk -v v="${REL#v}" '/^## /{if (p) exit; p = ($2 == v); next} p' CHANGELOG.md > build/NOTES.md
+          test -s build/NOTES.md || echo "See [CHANGELOG.md](CHANGELOG.md)." > build/NOTES.md
+          cat build/NOTES.md
+
+      # (the release builds only, not the dev ones: unterwerk-smk37.fwsc – no comment inside the block below: it would be part of the pattern)
+      - name: Release (tags only)
+        if: env.REL != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.REL }}
+          body_path: build/NOTES.md
+          files: |
+            build/unterwerk-[0-9]*.fwsc
+            build/unterwerk-web.html
+            build/unterwerk-editor.html
+            build/SHA256SUMS
+          generate_release_notes: true

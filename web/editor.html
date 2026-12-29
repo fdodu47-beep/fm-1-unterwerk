@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Unterwerk's editor: talks to the FM-1 over USB (Web MIDI, SysEx: firmware/src/kit_edit.h, unterwerk_edit.h). web/build.sh
+     puts the firmware itself in as WebAssembly, so the page can also be tried without an FM-1. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unterwerk Editor</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMTgiIGZpbGw9IiMxNDE0MTQiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMCAxMCkgc2NhbGUoLjc5KSI+PHBhdGggZD0iTTQgMThoMTZ2MTBhOCA4IDAgMCAxLTE2IDB6IiBmaWxsPSIjNDZiZWZmIi8+PHBhdGggZD0iTTI4IDE4aDE2djI4YTggOCAwIDAgMS0xNiAweiIgZmlsbD0iIzQ2YmVmZiIvPjxwYXRoIGQ9Ik01MiAxOGgxNnY0NmE4IDggMCAwIDEtMTYgMHoiIGZpbGw9IiM0NmJlZmYiLz48cGF0aCBkPSJNNzYgMThoMTZ2NjRhOCA4IDAgMCAxLTE2IDB6IiBmaWxsPSIjNDZiZWZmIi8+PHJlY3QgeD0iMiIgeT0iNCIgd2lkdGg9IjkyIiBoZWlnaHQ9IjEwIiBmaWxsPSIjZmZmIi8+PC9nPjwvc3ZnPg==">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#141414;--panel:#222;--panel2:#1b1b1b;--edge:#383838;--ink:#eceae5;--soft:#aaa69e;--acc:#46beff;--two:#ffaa28;--track:#4a4a4a;--bad:#ff9a8a;
+  --cond:"Barlow Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Barlow,system-ui,sans-serif}
+.wrap{max-width:1280px;margin:0 auto;padding:18px max(2vw,12px) 48px;display:grid;gap:14px}
+h1{font:700 30px/1 var(--cond);margin:0;display:flex;align-items:center;gap:10px}
+h1 svg{width:36px;height:36px;flex:none}
+h2{font:700 19px/1.1 var(--cond);margin:0;color:var(--ink)}
+button,select,input{font:inherit;color:inherit}
+button{background:#333;border:1px solid #4a4a4a;border-radius:8px;min-height:38px;padding:6px 13px;cursor:pointer;font-weight:500}
+button:hover:not(:disabled):not([aria-pressed=true]):not(.main){background:#3e3e3e}
+button.main{background:var(--acc);border-color:var(--acc);color:#161616;font-weight:600}
+button.main:hover:not(:disabled){background:#7ad0ff}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#161616}
+button:disabled{opacity:.45;cursor:default}
+select,input[type=number]{background:#2c2c2c;border:1px solid #4a4a4a;border-radius:8px;min-height:38px;padding:4px 8px}
+:focus-visible{outline:2px solid #a8e0ff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.sp{flex:1}
+.card{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:14px 16px}
+.state{display:flex;align-items:center;gap:8px;color:var(--soft)}
+.state i{width:10px;height:10px;border-radius:50%;background:#666;flex:none}
+.state.ok i{background:#5fd07a}.state.wait i{background:var(--acc)}.state.bad i{background:var(--bad)}
+.load{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;color:var(--soft)}
+.load b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}.load b.warn{color:var(--bad)}
+.load button{min-height:30px;padding:2px 10px;font-size:14px}
+.hello{display:grid;gap:12px;justify-items:start;max-width:72ch}
+.hello p{margin:0}.hello ul{margin:0;padding-left:20px;color:var(--soft)}
+#ed[inert]{opacity:.35}
+#ed{display:grid;gap:14px}
+.fld{display:flex;align-items:center;gap:7px;color:var(--soft)}
+.fld b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.kits{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin:12px 0}
+.kits button{display:grid;gap:0;text-align:left;padding:7px 10px;font:600 15px/1.2 var(--cond)}
+.kits small{font:500 12px/1.2 var(--cond);opacity:.8}
+.kits.pick button{border:1px dashed var(--acc)}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px;padding:9px 12px;border-radius:10px;background:#17303f}
+.mods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.fxs{display:grid;grid-template-columns:3fr 2fr 2fr 1fr;gap:14px}.fxs .knobs{grid-template-columns:repeat(3,minmax(0,1fr))}#fxt .knobs{grid-template-columns:minmax(0,1fr)}
+.knobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 6px;margin-top:12px}
+.kn{display:grid;justify-items:center;gap:1px;text-align:center;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:10px;padding:2px}
+.kn svg{width:62px;height:62px;display:block}
+.kn .l,.sw .l{font:600 13px/1.15 var(--cond);color:var(--soft)}
+.kn .v{font:600 15px/1.15 var(--cond);color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sw{margin-top:12px}
+.seg{display:flex;margin-top:4px}
+.seg button{flex:1;border-radius:0;min-height:34px;padding:3px 7px;font:600 14px/1.1 var(--cond);margin-left:-1px}
+.seg button:first-child{border-radius:8px 0 0 8px;margin-left:0}.seg button:last-child{border-radius:0 8px 8px 0}
+.sw.inl{margin:0;display:flex;align-items:center;gap:8px}.sw.inl .seg{margin:0}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px;align-items:stretch}
+.st{min-height:34px;padding:2px;font:700 16px/1 var(--cond)}
+.vs{position:relative;background:var(--panel2);border:1px solid var(--edge);border-radius:8px;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+.vs.p{height:118px}
+.vs i{position:absolute;left:0;right:0;background:var(--acc);opacity:.75}
+.vs.p::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid #666}
+.vs span{position:absolute;left:0;right:0;bottom:2px;text-align:center;font:600 14px/1.2 var(--cond);text-shadow:0 0 3px #000,0 0 3px #000}
+.two .vs i{background:var(--two)}.two .st[aria-pressed=true]{background:var(--two);border-color:var(--two)}
+.seqs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px;margin-top:14px}
+.seqs h3{font:700 17px/1.1 var(--cond);margin:0;color:var(--acc)}.seqs .two h3{color:var(--two)}
+.rh{display:grid;grid-template-columns:26px minmax(90px,1fr) 34px auto minmax(200px,2fr);gap:8px 14px;align-items:center;margin-top:10px;font:600 15px var(--cond)}
+.rh input{width:100%;accent-color:var(--acc);min-height:32px}.rh output{font-variant-numeric:tabular-nums}
+.rh .seg button{white-space:nowrap}.rh .sw{margin:0}.rh .sw .l{display:none}.rh .seg{margin:0}
+.lane{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px}
+.lane i{height:22px;border-radius:4px;background:#333}.lane i:nth-child(4n+1){margin-left:2px}.lane i.now{outline:2px solid #fff}
+.pbs{overflow-x:auto;margin-top:8px}
+#pb{width:100%;min-width:680px;display:block;touch-action:pan-x;user-select:none;-webkit-user-select:none}
+#pb text{font:600 15px var(--cond);fill:var(--soft);text-anchor:middle}
+.jk{cursor:pointer;touch-action:none}
+.jk circle:first-child{fill:#0c0c0c;stroke:#8d8a84;stroke-width:3}
+.jk circle:last-of-type{fill:#000}
+.jk:hover circle:first-child,.jk.can circle:first-child{stroke:var(--acc)}
+.jk.arm circle:first-child{stroke:#fff;stroke-width:5}
+.cab{fill:none;stroke-width:6;stroke-linecap:round;opacity:.88;pointer-events:none}
+.cl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 28px;margin-top:8px}
+.cr{display:grid;grid-template-columns:12px 150px 1fr 34px 38px;gap:10px;align-items:center;font:600 15px var(--cond)}
+.cr i{width:12px;height:12px;border-radius:50%}
+.cr input{width:100%;accent-color:var(--acc);min-height:32px}
+.cr output{text-align:right;font-variant-numeric:tabular-nums}
+.cr button{padding:0;min-height:34px}
+.hint{color:var(--soft);margin:6px 0 0;font-size:14px}
+summary{cursor:pointer;font:700 19px/1.4 var(--cond)}
+table{border-collapse:collapse;margin-top:8px}td,th{text-align:left;padding:3px 18px 3px 0;border-bottom:1px solid var(--edge)}th{color:var(--soft);font-weight:500}
+.cc{columns:3 220px;column-gap:28px;margin-top:8px}.cc div{display:flex;justify-content:space-between;border-bottom:1px solid var(--edge);padding:2px 0;break-inside:avoid}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#f0ede6;color:#1a1a1a;border-radius:10px;padding:9px 16px;font-weight:500;max-width:90vw;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+[hidden]{display:none!important}
+@media(max-width:1000px){.fxs{grid-template-columns:minmax(0,1fr)}.mods{grid-template-columns:repeat(2,minmax(0,1fr))}.kits{grid-template-columns:repeat(4,minmax(0,1fr))}.cl,.seqs{grid-template-columns:minmax(0,1fr)}.rh{grid-template-columns:26px 1fr 34px auto}.rh .lane{grid-column:1/-1}}
+@media(max-width:560px){.card{padding:12px}.steps{gap:4px}.rh{grid-template-columns:26px 1fr 34px;gap:6px 10px}.rh .sw{grid-column:1/-1}.cr{grid-template-columns:12px 118px 1fr 30px 38px;gap:7px}.kn svg{width:54px;height:54px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="row">
+    <h1><svg viewBox="0 0 96 96" aria-hidden="true"><path d="M4 18h16v10a8 8 0 0 1-16 0z" fill="#46beff"/><path d="M28 18h16v28a8 8 0 0 1-16 0z" fill="#46beff"/><path d="M52 18h16v46a8 8 0 0 1-16 0z" fill="#46beff"/><path d="M76 18h16v64a8 8 0 0 1-16 0z" fill="#46beff"/><rect x="2" y="4" width="92" height="10" fill="currentColor"/></svg>Unterwerk Editor</h1><span class="fld" id="fw" hidden>Firmware <b id="fwv"></b></span><span class="sp"></span>
+    <span class="state" id="state" role="status"><i></i><span id="stt">Nicht verbunden</span></span>
+    <button type="button" id="bye" hidden>Trennen</button>
+    <span class="seg" id="lang" role="group" aria-label="Sprache / Language" style="margin:0"><button type="button" data-l="de" lang="de" aria-label="Deutsch">DE</button><button type="button" data-l="en" lang="en" aria-label="English">EN</button></span>
+  </header>
+  <div class="load" id="load" hidden title="Rechenlast: der längste Rechenschritt der letzten Sekunde, in Prozent der verfügbaren Zeit. Spitze und Aussetzer zählen seit dem Verbinden oder Zurücksetzen.">
+    <span>Rechenlast <b id="lnow"></b></span><span>Spitze <b id="lmax"></b></span><span>Aussetzer USB <b id="lusb"></b></span><span>Lautsprecher <b id="ldac"></b></span>
+    <button type="button" id="lrst">Zurücksetzen</button></div>
+
+  <section class="card hello" id="hello">
+    <p id="msg">FM-1 per USB-Datenkabel anschließen und verbinden. Der Browser fragt dabei nach der Erlaubnis für MIDI-Geräte.</p>
+    <ul id="tips" hidden></ul>
+    <div class="row"><button type="button" class="main" id="go">FM-1 verbinden</button><button type="button" id="demo">Ohne FM-1 ausprobieren</button></div>
+  </section>
+
+  <main id="ed" inert>
+    <section class="card">
+      <div class="row">
+        <button type="button" id="play" aria-pressed="false">Start</button>
+        <button type="button" id="adv">Schritt weiter</button>
+        <button type="button" id="rst">Auf Schritt 1</button>
+        <label class="fld">Tempo <input id="tempo" type="number" min="40" max="240" step="1"></label>
+        <span class="fld" id="ext" hidden>MIDI-Clock: <b id="bpm"></b> BPM</span>
+        <span class="sp"></span>
+        <span id="spk"></span>
+        <span id="sync"></span>
+        <label class="fld">MIDI-Kanal <select id="ch"></select></label>
+        <label class="fld">Oktave <select id="oct"><option value="62">−2</option><option value="63">−1</option><option value="64">0</option><option value="65">+1</option><option value="66">+2</option></select></label>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row"><h2>Kits</h2><span class="hint" id="dirty" style="margin:0"></span></div>
+      <div class="kits" id="kits"></div>
+      <div class="row">
+        <button type="button" id="save">Speichern</button>
+        <button type="button" id="saveas">Speichern unter …</button>
+        <button type="button" id="fact">Werks-Kit holen …</button>
+        <label class="fld" id="whatl" hidden>davon <select id="what"><option value="7">Klang und Pattern</option><option value="8">nur den Klang</option><option value="9">nur das Pattern</option></select></label>
+        <span class="sp"></span>
+        <button type="button" id="exp">Als Datei sichern</button>
+        <button type="button" id="imp">Datei laden</button>
+        <input type="file" id="file" accept=".json,application/json" hidden>
+      </div>
+      <div class="bar" id="ask" hidden><span id="askt"></span><span class="sp"></span><button type="button" class="main" id="asky"></button><button type="button" id="askn">Abbrechen</button></div>
+    </section>
+
+    <div class="mods" id="mods"></div>
+
+    <section class="card"><div class="row" id="fxp"><h2>Effekte</h2><span class="hint" style="margin:0">Vorlagen zum Anfangen, für das aktuelle Kit:</span></div></section>
+    <div class="fxs">
+      <section class="card" id="fxd"><h2>Delay</h2><p class="hint">Läuft im Tempo des Sequencers oder der MIDI-Clock. MIX auf 0 schaltet es ab.</p></section>
+      <section class="card" id="fxc"><h2>Chorus</h2><p class="hint">MIX auf 0 schaltet ihn ab.</p></section>
+      <section class="card" id="fxr"><h2>Reverb</h2><p class="hint">SIZE macht den Nachhall länger, DAMPING dunkler. MIX auf 0 schaltet ihn ab.</p></section>
+      <section class="card" id="fxt"><h2>Drive</h2><p class="hint">Bandsättigung, vor den anderen Effekten.</p></section>
+    </div>
+
+    <section class="card">
+      <div class="row"><h2>Rhythmen</h2><span class="sp"></span><span id="div"></span><span id="logic"></span></div>
+      <p class="hint">Jeder Rhythmus teilt den Takt und schaltet seine Sequencer weiter. OR: wenn einer feuert, XOR: wenn eine ungerade Anzahl feuert.</p>
+      <div id="rhy"></div>
+    </section>
+
+    <section class="card">
+      <div class="row"><h2>Sequencer</h2><span class="sp"></span><label class="fld">SEQ OCT <select id="soct"></select></label><label class="fld">QUANTIZE <select id="quant"></select></label></div>
+      <div class="seqs" id="seqs"></div>
+    </section>
+
+    <section class="card">
+      <h2>Patchbay</h2>
+      <p class="hint">Oben die Ausgänge, in der Mitte die Eingänge der Stimme, unten die der Effekte. Ein Kabel ziehen, oder erst die eine, dann die andere Buchse anklicken.</p>
+      <div class="pbs"><svg id="pb" viewBox="0 0 1000 380" aria-label="Patchbay"></svg></div>
+      <div class="cl" id="cl"></div>
+    </section>
+  </main>
+
+  <details class="card"><summary>MIDI-CCs für DAW und Controller</summary>
+    <p class="hint">Gelten über USB und die TRS-Buchse, auf dem eingestellten MIDI-Kanal, auch ohne diese Seite.</p><div class="cc" id="cc"></div></details>
+  <p class="hint">Bedienung: Regler ziehen (mit Umschalt feiner), Mausrad oder Pfeiltasten, Doppelklick stellt zurück. Nach dem Vorbild des Moog Subharmonicon. Inoffiziell, nicht verbunden mit Moog Music oder M-VAVE · GPL-3.0</p>
+  <p class="hint">Editor @VERSION@</p>
+</div>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+const WASM_B64 = "@WASM_B64@";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ================================================================ German and English: the page is written in German, EN has each text's
+ * other half. T: a text now, {0} {1} filled in; tr(f): f sets texts, now and again whenever the language changes */
+const EN = {
+  'Trennen': 'Disconnect',
+  'Nicht verbunden': 'Not connected',
+  'Rechenlast': 'CPU load',
+  'Spitze': 'Peak',
+  'Aussetzer USB': 'Dropouts USB',
+  'Lautsprecher': 'Speaker',
+  'Zurücksetzen': 'Reset',
+  'Rechenlast: der längste Rechenschritt der letzten Sekunde, in Prozent der verfügbaren Zeit. Spitze und Aussetzer zählen seit dem Verbinden oder Zurücksetzen.': 'CPU load: the longest audio step of the last second, in percent of the time available. Peak and dropouts count since connecting or the last reset.',
+  'FM-1 per USB-Datenkabel anschließen und verbinden. Der Browser fragt dabei nach der Erlaubnis für MIDI-Geräte.': 'Plug in the FM-1 with a USB data cable and connect. The browser will ask for permission to use MIDI devices.',
+  'FM-1 verbinden': 'Connect FM-1',
+  'Ohne FM-1 ausprobieren': 'Try it without an FM-1',
+  'Schritt weiter': 'Next step',
+  'Auf Schritt 1': 'Back to step 1',
+  'Tempo': 'Tempo',
+  'MIDI-Clock:': 'MIDI clock:',
+  'MIDI-Kanal': 'MIDI channel',
+  'Oktave': 'Octave',
+  'Speichern': 'Save',
+  'Speichern unter …': 'Save as …',
+  'Werks-Kit holen …': 'Get factory kit …',
+  'davon': 'take',
+  'Klang und Pattern': 'sound and pattern',
+  'nur den Klang': 'the sound only',
+  'nur das Pattern': 'the pattern only',
+  'Als Datei sichern': 'Save to file',
+  'Datei laden': 'Load file',
+  'Abbrechen': 'Cancel',
+  'Effekte': 'Effects',
+  'Vorlagen zum Anfangen, für das aktuelle Kit:': 'Starting points, for the current kit:',
+  'Läuft im Tempo des Sequencers oder der MIDI-Clock. MIX auf 0 schaltet es ab.': 'Runs in time with the sequencer or the MIDI clock. MIX at 0 turns it off.',
+  'MIX auf 0 schaltet ihn ab.': 'MIX at 0 turns it off.',
+  'SIZE macht den Nachhall länger, DAMPING dunkler. MIX auf 0 schaltet ihn ab.': 'SIZE makes the tail longer, DAMPING darker. MIX at 0 turns it off.',
+  'Oben die Ausgänge, in der Mitte die Eingänge der Stimme, unten die der Effekte. Ein Kabel ziehen, oder erst die eine, dann die andere Buchse anklicken.': 'Outputs at the top, the inputs of the voice in the middle, those of the effects below. Drag a cable, or click one jack and then the other.',
+  'MIDI-CCs für DAW und Controller': 'MIDI CCs for DAWs and controllers',
+  'Gelten über USB und die TRS-Buchse, auf dem eingestellten MIDI-Kanal, auch ohne diese Seite.': 'They work over USB and the TRS jack, on the MIDI channel set above, also without this page.',
+  'Bedienung: Regler ziehen (mit Umschalt feiner), Mausrad oder Pfeiltasten, Doppelklick stellt zurück. Nach dem Vorbild des Moog Subharmonicon. Inoffiziell, nicht verbunden mit Moog Music oder M-VAVE · GPL-3.0': 'Controls: drag a knob (Shift for fine steps), mouse wheel or arrow keys, double click resets. Modelled on the Moog Subharmonicon. Unofficial, not affiliated with Moog Music or M-VAVE · GPL-3.0',
+  'Aus': 'Off',
+  'An': 'On',
+  'Intern': 'Internal',
+  'Raum': 'Room',
+  'Halle': 'Hall',
+  'Breit': 'Wide',
+  'Weite': 'Vast',
+  'Lautsprecher und Kopfhörer. Der Ton über USB läuft immer mit vollem Pegel weiter.': 'Speaker and headphones. The sound over USB always goes on at full level.',
+  'Lautstärke': 'Volume',
+  'aus': 'off',
+  'eine andere Firmware': 'another firmware',
+  '{0} an {1}': '{0} on {1}',
+  '{0}, simuliert': '{0}, simulated',
+  'Verbindung verloren': 'Connection lost',
+  'Der FM-1 antwortet nicht mehr. Kommt er gleich wieder, verbindet sich die Seite von selbst. Sonst später noch einmal verbinden.': 'The FM-1 no longer answers. If it comes back soon, the page reconnects by itself. Otherwise connect again later.',
+  'Kein Web MIDI': 'No Web MIDI',
+  'Dieser Browser kann keine MIDI-Geräte ansprechen. Bitte die Seite in Chrome oder Edge am Computer öffnen.': 'This browser cannot use MIDI devices. Please open the page in Chrome or Edge on a computer.',
+  'Wartet auf Erlaubnis': 'Waiting for permission',
+  'Kein Zugriff auf MIDI': 'No access to MIDI',
+  'Der Browser hat den Zugriff auf MIDI-Geräte nicht erlaubt.': 'The browser did not allow access to MIDI devices.',
+  'Über das Symbol links neben der Adresse die MIDI-Berechtigung (mit SysEx) erlauben und noch einmal verbinden.': 'Allow MIDI (with SysEx) through the icon to the left of the address and connect again.',
+  'Meldung: {0}': 'Message: {0}',
+  'Sucht den FM-1': 'Looking for the FM-1',
+  'Kein FM-1 gefunden': 'No FM-1 found',
+  'Am USB hängt „{0}“. Diese Seite braucht Unterwerk in einer dazu passenden Fassung.': '“{0}” is on USB. This page needs a matching version of Unterwerk.',
+  'Editor und Firmware aus demselben Release benutzen.': 'Use the editor and the firmware of the same release.',
+  '„{0}“ ist da, aber von einem anderen Programm belegt.': '“{0}” is there, but another program is using it.',
+  'DAW, FM-1 Mirror oder andere Browser-Tabs mit MIDI schließen, dann noch einmal verbinden.': 'Close your DAW, FM-1 Mirror or other browser tabs with MIDI, then connect again.',
+  'Kein FM-1 mit Unterwerk-Editor-Funktion gefunden.': 'No FM-1 with Unterwerk editor support found.',
+  'Gefundene MIDI-Ausgänge: {0}': 'MIDI outputs found: {0}',
+  'Der Computer meldet kein MIDI-Gerät. Ist es ein Datenkabel, und ist der FM-1 eingeschaltet?': 'The computer reports no MIDI device. Is it a data cable, and is the FM-1 switched on?',
+  'Läuft auf dem FM-1 die Unterwerk-Firmware mit Editor-Unterstützung? Ältere Fassungen antworten nicht.': 'Is the FM-1 running the Unterwerk firmware with editor support? Older versions do not answer.',
+  'Andere Programme schließen, die den FM-1 gerade benutzen.': 'Close other programs that are using the FM-1.',
+  'keine Antwort': 'no answer',
+  'Simulation startet nicht': 'Simulation does not start',
+  'Die simulierte Firmware startet in diesem Browser nicht: {0}': 'The simulated firmware does not start in this browser: {0}',
+  'FM-1 per USB-Datenkabel anschließen und verbinden.': 'Plug in the FM-1 with a USB data cable and connect.',
+  'Stopp': 'Stop',
+  'Eingang {0}': 'Input {0}',
+  'Ausgang {0}': 'Output {0}',
+  'Dieses Kabel steckt schon': 'This cable is already plugged in',
+  'Alle 8 Kabel stecken. Erst eines entfernen.': 'All 8 cables are in use. Remove one first.',
+  'Menge {0}': 'Amount {0}',
+  'Kabel {0} entfernen': 'Remove cable {0}',
+  'Entfernen': 'Remove',
+  'Das aktuelle Kit ist nicht gespeichert und geht verloren.': 'The current kit is not saved and will be lost.',
+  'Es wird noch gespeichert': 'Still saving',
+  'Wird gespeichert, sobald der Sequencer steht': 'Will be saved once the sequencer stops',
+  'Kit {0} auf dem FM-1 wird überschrieben.': 'Kit {0} on the FM-1 will be overwritten.',
+  'Überschreiben': 'Overwrite',
+  'Trotzdem holen': 'Get it anyway',
+  'Trotzdem laden': 'Load anyway',
+  'Das aktuelle Pattern ist nicht gespeichert und wird ersetzt. Der Klang bleibt.': 'The current pattern is not saved and will be replaced. The sound stays.',
+  'Erst Stopp drücken: ein Kit wartet noch aufs Speichern': 'Press Stop first: a kit is still waiting to be saved',
+  'Wird gespeichert, sobald der Sequencer steht und nichts mehr klingt': 'Will be saved once the sequencer stops and nothing sounds',
+  'Speichern fehlgeschlagen': 'Saving failed',
+  'Kit {0}, geändert und nicht gespeichert': 'Kit {0}, changed and not saved',
+  'Zielplatz anklicken': 'Click the slot to save to',
+  'Werks-Kit anklicken. Es ersetzt nur das aktuelle Kit im Speicher, gespeichert wird nichts.': 'Click a factory kit. It only replaces the current kit in memory, nothing is saved.',
+  'keine Unterwerk-Kit-Datei': 'not a Unterwerk kit file',
+  '„{0}“ geladen, noch nicht auf dem FM-1 gespeichert': '“{0}” loaded, not yet saved on the FM-1',
+  '„{0}“ lässt sich nicht laden: {1}': '“{0}” cannot be loaded: {1}',
+  'Der aktuelle Klang ist nicht gespeichert und wird ersetzt. Schritte und Rhythmen bleiben.': 'The current sound is not saved and will be replaced. Steps and rhythms stay.',
+  'Bandsättigung, vor den anderen Effekten.': 'Tape saturation, before the other effects.',
+  'Rhythmen': 'Rhythms',
+  'Jeder Rhythmus teilt den Takt und schaltet seine Sequencer weiter. OR: wenn einer feuert, XOR: wenn eine ungerade Anzahl feuert.': 'Each rhythm divides the clock and steps its sequencers. OR: when one fires, XOR: when an odd number of them fires.',
+  'Rhythmus {0}, Teiler': 'Rhythm {0}, divisor',
+  'Rhythmus {0}, Ziel': 'Rhythm {0}, destination',
+  'spielt': 'plays',
+  'Zufall': 'Random',
+  'Sequencer {0}, Schritt {1}': 'Sequencer {0}, step {1}',
+  'Sequencer {0}, Schritt {1} spielen': 'Play sequencer {0}, step {1}',
+  'Sequencer 1, Schritt 1–4': 'Sequencer 1, steps 1–4',
+  'Sequencer 2, Schritt 1–4': 'Sequencer 2, steps 1–4',
+};
+let lang = (navigator.language || 'de').toLowerCase().startsWith('de') ? 'de' : 'en';
+try { lang = localStorage.getItem('fm1-lang') || lang; } catch (e) { /* (no storage: the browser's language) */ }
+const T = (t, ...a) => (lang === 'en' ? EN[t] ?? t : t).replace(/\{(\d)\}/g, (_, n) => a[n]);
+const texts = [], tr = (f) => { texts.push(f); f(); };
+const said = {};                                /* the texts that come and go: id -> how to say it again */
+const say = (id, f) => { said[id] = f; $(id).textContent = f(); };
+
+/* ================================================================ the Unterwerk, as firmware/src/unterwerk.c and unterwerk_edit.h have it */
+const TAG = 'SH', NP = 37, NCAB = 8;
+/* name (the kit file's), kind, default (kit 1), labels */
+const WAVE = ['SAW','SQUARE','SAW+SQR'], AS = ['OFF','OSC','SUB 1','OSC+S1','SUB 2','OSC+S2','S1+S2','ALL'], RT = ['–','SEQ 1','SEQ 2','SEQ 1+2'];
+const P = [
+  ['VCO 1 FREQ','note',48],['1 SUB 1 DIV','div',2],['1 SUB 2 DIV','div',3],['SEQ 1 ASSIGN','sw',1,AS],
+  ['VCO 2 FREQ','note',55],['2 SUB 1 DIV','div',4],['2 SUB 2 DIV','div',5],['SEQ 2 ASSIGN','sw',1,AS],
+  ['VCO 1 LEVEL','num',90],['1 SUB 1 LEVEL','num',70],['1 SUB 2 LEVEL','num',60],['QUANTIZE','sw',1,['OFF','12-ET','8-ET','12-JI','8-JI']],
+  ['VCO 2 LEVEL','num',80],['2 SUB 1 LEVEL','num',60],['2 SUB 2 LEVEL','num',50],['SEQ OCT','sw',0,['±1','±2','±5']],
+  ['CUTOFF','num',70],['RESONANCE','num',30],['VCF EG AMT','bip',64],['GLIDE','num',0],
+  ['VCF ATTACK','time',10],['VCF DECAY','time',60],['VCA ATTACK','time',4],['VCA DECAY','time',70],
+  ['RHYTHM 1','div',1],['RHYTHM 2','div',3],['RHYTHM 3','div',4],['RHYTHM 4','div',6],
+  ['R1 ROUTE','sw',1,RT],['R2 ROUTE','sw',2,RT],['R3 ROUTE','sw',0,RT],['R4 ROUTE','sw',0,RT],
+  ['VCO 1 WAVE','sw',0,WAVE],['VCO 2 WAVE','sw',0,WAVE],['EG','sw',1,['OFF (DRONE)','ON']],
+  ['CLOCK','sw',4,['1/32','1/16T','1/16','1/8T','1/8','1/4']],['LOGIC','sw',0,['OR','XOR']],
+];
+const range = (i) => { const [, kind, , lab] = par(i); return kind === 'div' ? [1, 16] : kind === 'sw' ? [0, lab.length - 1] : kind === 'db' ? [0, 31] : [0, 127]; };
+const MODS = [['VCO 1',[0,1,2],[32]],['VCO 2',[4,5,6],[33]],['Mixer',[8,12,9,13,10,14],[]],['VCF',[16,17,18,19],[]],['EG',[20,21,22,23],[34]]];
+const SRC = ['VCO 1','1 SUB 1','1 SUB 2','VCO 2','2 SUB 1','2 SUB 2','VCF EG','VCA EG','SEQ 1','SEQ 2'];
+const DST = ['VCO1 PITCH','1 SUB 1','1 SUB 2','VCO2 PITCH','2 SUB 1','2 SUB 2','CUTOFF','VCA','RHYTHM 1','RHYTHM 2','RHYTHM 3','RHYTHM 4',
+  'DLY FB','DLY TONE','DLY MIX','CHO RATE','CHO DEPTH','CHO MIX','REV SIZE','REV DAMP','REV MIX','DRIVE'];
+const DV = 12;                                  /* the IN jacks from here on are the effects', a row of their own */
+const KITS = ['UNDERTONES','POLY 3:4','SUB BASS','CATHEDRAL','RHYTHMICON','JUST DRONE','8-JI ARP','XOR MACHINE',
+  'DEEP BASS','ACID UNDER','OCTAVER','DUB ROOT','MOTORIK','RUBBER SUB','SQUARE WALK','GROWLER',
+  'THREE TWO','FIVE FOUR','SEVEN EIGHT','FOUR AGAINST','EUCLID','GAMELAN','CLOCKWORK','SHIFTING',
+  'MINOR STAB','ORGAN','BRASS CHOIR','HOUSE STAB','STRING BED','SWELL','CHORALE','DUB CHORD',
+  'DARK DRONE','SUB CHOIR','HARMONIUM','BREATHING','BEATING','OVERCAST','SPECTRAL','ENGINE ROOM',
+  'HARP','MUSIC BOX','PLUCKED','KOTO','GLASS BELL','LEAD LINE','FLUTE PIPE','CANON',
+  'LOG DRUM','KICK PULSE','TIN PERC','ZAPPER','BUBBLES','RATCHET','SIREN','BROKEN RADIO',
+  'SELF BUILDER','DIVISOR DANCE','ENVELOPE STAIRS','UNDERTONE FM','FILTER VOICE','FEEDBACK LOOP','SLOW ORBIT','CHAOS THEORY'];
+const C = {ST:37, CAB:45, TEMPO:69, CH:70, SYNC:71, OCT:72, SPK:73, SLOT:74, EDITED:75, RUN:76, STEP1:77, STEP2:78, EXT:79, BPM:80, SAVE:81, PULSE:82, FX:83, N:95};
+const P_AS1 = 3, P_AS2 = 7, P_QUANT = 11, P_OCT = 15, P_R = 24, P_RT = 28, P_DIV = 35, P_LOGIC = 36, KITCELLS = 69;
+/* the effects, cells C.FX.. in kit_fx.h's order: name, kind, default, labels, CC */
+const FX = [
+  ['DELAY TIME','sw',6,['1/32','1/16T','1/16','1/8T','1/16.','1/8','1/8.','1/4'],75],['DELAY FEEDBACK','num',56,,76],['DELAY TONE','num',80,,77],['DELAY MIX','mix',0,,94],
+  ['CHORUS RATE','hz',40,,79],['CHORUS DEPTH','num',64,,95],['CHORUS MIX','mix',0,,93],['DELAY MODE','sw',1,['MONO','PING PONG'],78],
+  ['REVERB SIZE','num',76,,12],['REVERB DAMPING','num',51,,13],['REVERB MIX','mix',0,,91],['DRIVE','db',0,,92],
+];
+const par = (i) => i < NP ? P[i] : FX[i - C.FX];
+const HUE = ['#ff8a1a','#4fb3ff','#6ed87f','#ff6f91','#c79bff','#f2d24b','#4fd6c6','#d9d5cc'];
+const ccOf = (i) => i >= C.FX ? FX[i - C.FX][4] : i < 18 ? 14 + i : i < 24 ? 85 + i - 18 : i < 34 ? 110 + i - 24 : 80 + i - 34;
+const signed = (v) => v > 0 ? '+' + v : v < 0 ? '−' + -v : '0';
+function text(i, v) {
+  const [, kind, , lab] = par(i);
+  if (kind === 'bip') return signed(v - 64);
+  if (kind === 'note') return ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][v % 12] + (Math.floor(v / 12) - 1);
+  if (kind === 'sw') return lab[v] ?? String(v);
+  if (kind === 'div') return '/' + v;
+  if (kind === 'mix') return v ? String(v) : T('aus');
+  if (kind === 'hz') return ((5 + Math.floor(v * v * 495 / 16129)) / 100).toFixed(2) + ' Hz';
+  if (kind === 'db') return v ? '+' + v + ' dB' : T('aus');
+  if (kind === 'time') {
+    const T = [3,5,8,13,20,32,50,80,125,200,315,500,790,1250,1980,3150,6000], a = T[v >> 3], b = T[Math.min((v >> 3) + 1, 16)];
+    const ms = a + Math.floor((b - a) * (v & 7) / 8);
+    return ms < 1000 ? ms + ' ms' : Math.floor(ms / 1000) + '.' + Math.floor(ms / 100) % 10 + ' s';
+  }
+  return String(v);
+}
+
+/* what a step plays, as unterwerk.c's step_q8 and sub_off: semitones through SEQ OCT and QUANTIZE, or a change of the divisors */
+const JI12 = [ 0, 30, 10, 40, -35, -5, -25, 5, 35, -40, 45, -30 ], DIA = [0,0,2,4,4,5,5,7,7,9,11,11];
+function stepText(v, as) {
+  const o = cell[P_OCT], q = cell[P_QUANT];
+  if (as && !(as & 1)) return 'DIV ' + signed(Math.trunc(v * [4,8,15][o] / 64));
+  let c = v * [12,24,60][o] * 4;
+  if (q) {
+    let n = Math.trunc((c + (c < 0 ? -128 : 128)) / 256);
+    if (q === 2 || q === 4) { const k = Math.floor(n / 12); n = 12 * k + DIA[n - 12 * k]; }
+    c = n * 256 + (q >= 3 ? JI12[n - 12 * Math.floor(n / 12)] : 0);
+  }
+  return (c < 0 ? '−' : c > 0 ? '+' : '') + String(Math.round(Math.abs(c) / 25.6) / 10).replace('.', lang === 'en' ? '.' : ',');
+}
+
+/* ================================================================ the wire: one request at a time, asked again if no reply comes */
+let port = null;                                /* {send(bytes), close(), name} */
+let cell = new Array(C.N).fill(0), pend = new Map(), sent = [], live = false, chain = Promise.resolve(), seq = 0, waiting = null, next = 0, redump = false, pumping = false;
+
+function ask(cmd, data = [], tries = 5) {       /* -> the reply's bytes after cmd seq, or null */
+  const run = async () => {
+    const p = port, s = seq = (seq + 1) & 127;
+    for (let t = 0; t < tries && p && p === port; t++) {
+      const got = await new Promise((ok) => {
+        const tm = setTimeout(() => { waiting = null; ok(null); }, 350);
+        waiting = {cmd, s, ok: (d) => { clearTimeout(tm); waiting = null; ok(d); }};
+        try { p.send([0xF0, 0x7D, 0x45, 0x44, cmd, s, ...data, 0xF7]); } catch (e) { waiting.ok(null); }
+      });
+      if (got) return got;
+    }
+    return null;
+  };
+  const r = chain.then(run);
+  chain = r.then(() => {}, () => {});
+  return r;
+}
+function receive(d) {                           /* a SysEx from the FM-1 */
+  if (d.length < 7 || d[0] !== 0xF0 || d[1] !== 0x7D || d[2] !== 0x45 || d[3] !== 0x44) return;
+  if (d[4] === 5) {
+    if (!live) return;
+    if (d[5] !== next) refresh();
+    next = (d[5] + 1) & 127;
+    for (let i = 6; i + 3 < d.length; i += 3) if (!pend.has(d[i])) { cell[d[i]] = d[i + 1] | d[i + 2] << 7; draw(d[i]); }
+    return;
+  }
+  if (waiting && d[4] === waiting.cmd && d[5] === waiting.s) {
+    /* (taken in here, not after the await: a CHANGED may be right behind it) */
+    if (d[4] === 1) {
+      for (let i = 0; i < C.N; i++) if (!pend.has(i)) cell[i] = d[6 + 2 * i] | d[7 + 2 * i] << 7;
+      next = 0;
+    }
+    if (d[4] === 2) for (const [i, v] of sent) if (pend.get(i) === v) pend.delete(i);   /* (else what the FM-1 made of it would be dropped) */
+    waiting.ok(d.slice(6, -1));
+  }
+}
+async function refresh() { if (redump) return; redump = true; const r = await ask(1); redump = false; if (r) drawAll(); else lost(); }
+function set(i, v) {                            /* from the page: shown at once, sent as fast as the FM-1 answers */
+  if (!live || cell[i] === v) return;
+  cell[i] = v; pend.set(i, v); draw(i);
+  pump();
+}
+async function pump() {
+  if (pumping) return;
+  pumping = true;
+  while (pend.size && live) {
+    const some = sent = [...pend].slice(0, 40);
+    const r = await ask(2, some.flatMap(([i, v]) => [i, v & 127, v >> 7]));
+    if (!r) { lost(); break; }
+  }
+  pumping = false;
+}
+async function act(a, arg = 0) {
+  while (pumping || pend.size) { if (!live) return 1; await new Promise((r) => setTimeout(r, 5)); }   /* (what was turned before comes first) */
+  const r = await ask(3, [a, arg]);
+  if (!r) { lost(); return 1; }
+  return r[0];
+}
+
+/* ================================================================ connecting */
+let access = null, wanted = '', busy = false, lostAt = 0;
+const RETRY_MS = 20000;                         /* after a lost connection: looks for the FM-1 this long, then leaves the ports alone */
+/* Windows often lends a MIDI port to one program only: a port this page does not use right now is given back, or no
+ * updater and no DAW reaches the FM-1 */
+function release() { if (access) for (const q of [...access.inputs.values(), ...access.outputs.values()]) { q.onmidimessage = null; if (q.close) q.close().catch(() => {}); } }
+function state(cls, t, ...a) { $('state').className = 'state ' + cls; say('stt', () => T(t, ...a)); }
+function hello(msg, tips, ...a) {               /* a tip: a text, or [text, what goes into it] */
+  $('hello').hidden = !msg;
+  if (msg) say('msg', () => T(msg, ...a));
+  $('tips').hidden = !tips;
+  said.tips = () => { $('tips').innerHTML = (tips || []).map((t) => `<li>${esc(T(...[].concat(t)))}</li>`).join(''); };
+  said.tips();
+}
+async function start(p) {                       /* HELLO, DUMP on this port -> 'ok', 'none' or the name of another firmware */
+  port = p;
+  const h = await ask(0, [], 2);
+  if (!h) { port = null; return 'none'; }
+  const tag = String.fromCharCode(h[1], h[2]), name = String.fromCharCode(...h.slice(5)).replace(/\0.*$/s, '');
+  if (tag !== TAG || h[0] !== 1 || h[4] !== C.N) { port = null; return name || T('eine andere Firmware'); }
+  pend.clear();
+  if (!await ask(1)) { port = null; return 'none'; }
+  live = true;
+  $('ed').inert = false; $('bye').hidden = false; hello('');
+  if (p.name) state('ok', '{0} an {1}', name.split(' ')[0], p.name); else state('ok', '{0}, simuliert', name.split(' ')[0]);
+  $('fwv').textContent = p.name ? name.replace(/^\S+ /, '') : '@VERSION@'; $('fw').hidden = false;
+  drawAll();
+  return 'ok';
+}
+function stop() {
+  if (port && port.close) port.close();
+  release();
+  port = null; live = false; pend.clear(); ask1 = null; mode(null); gap0 = null; $('load').hidden = true;
+  if (waiting) waiting.ok(null);
+  $('ed').inert = true; $('bye').hidden = true; $('fw').hidden = true; $('ask').hidden = true;
+}
+function lost() {
+  if (!live) return;
+  const w = wanted; stop(); wanted = w; lostAt = Date.now();
+  state('wait', 'Verbindung verloren');
+  hello('Der FM-1 antwortet nicht mehr. Kommt er gleich wieder, verbindet sich die Seite von selbst. Sonst später noch einmal verbinden.');
+}
+async function connect(quiet) {
+  if (busy || live) return;
+  busy = true;
+  try {
+    if (!navigator.requestMIDIAccess) {
+      state('bad', 'Kein Web MIDI');
+      return hello('Dieser Browser kann keine MIDI-Geräte ansprechen. Bitte die Seite in Chrome oder Edge am Computer öffnen.');
+    }
+    if (!access) {
+      state('wait', 'Wartet auf Erlaubnis');
+      try { access = await navigator.requestMIDIAccess({sysex: true}); }
+      catch (e) {
+        state('bad', 'Kein Zugriff auf MIDI');
+        return hello('Der Browser hat den Zugriff auf MIDI-Geräte nicht erlaubt.', ['Über das Symbol links neben der Adresse die MIDI-Berechtigung (mit SysEx) erlauben und noch einmal verbinden.', ['Meldung: {0}', e.message]]);
+      }
+      access.onstatechange = () => { if (wanted && !live) setTimeout(() => connect(true), 400); };
+    }
+    if (!quiet) state('wait', 'Sucht den FM-1');
+    for (const i of access.inputs.values()) i.onmidimessage = (m) => { if (m.data[0] === 0xF0 && port && port.midi) receive([...m.data]); };
+    const like = /fm-?1|pochwerk|unterwerk|faltwerk|dfam|subh|west|felucca|dinghy|m-?vave|usb-midi/i;
+    const outs = [...access.outputs.values()].filter((o) => o.state === 'connected').sort((a, b) => like.test(b.name) - like.test(a.name));
+    let other = '', closed = '';
+    for (const o of outs) {
+      try { await o.open(); } catch (e) { if (like.test(o.name)) closed = o.name; continue; }
+      const r = await start({name: o.name, midi: true, send: (b) => o.send(b)});
+      if (r === 'ok') { wanted = 'usb'; return; }
+      if (r !== 'none') other = r;
+    }
+    release();
+    if (quiet) return;
+    state('bad', 'Kein FM-1 gefunden');
+    if (other) hello('Am USB hängt „{0}“. Diese Seite braucht Unterwerk in einer dazu passenden Fassung.', ['Editor und Firmware aus demselben Release benutzen.'], other);
+    else if (closed) hello('„{0}“ ist da, aber von einem anderen Programm belegt.', ['DAW, FM-1 Mirror oder andere Browser-Tabs mit MIDI schließen, dann noch einmal verbinden.'], closed);
+    else hello('Kein FM-1 mit Unterwerk-Editor-Funktion gefunden.', [
+      outs.length ? ['Gefundene MIDI-Ausgänge: {0}', outs.map((o) => o.name).join(', ')] : 'Der Computer meldet kein MIDI-Gerät. Ist es ein Datenkabel, und ist der FM-1 eingeschaltet?',
+      'Läuft auf dem FM-1 die Unterwerk-Firmware mit Editor-Unterstützung? Ältere Fassungen antworten nicht.',
+      'Andere Programme schließen, die den FM-1 gerade benutzen.']);
+  } finally { busy = false; }
+}
+async function simulate() {                     /* the firmware itself, in here */
+  if (busy || live) return;
+  busy = true;
+  try {
+    const bin = Uint8Array.from(atob(WASM_B64), (c) => c.charCodeAt(0));
+    const x = (await WebAssembly.instantiate(bin, {})).instance.exports;
+    const ctx = new AudioContext({sampleRate: 44100}), proc = ctx.createScriptProcessor(1024, 0, 2), out = [];
+    x.web_init();
+    const mem = (at, n) => new Uint8Array(x.memory.buffer, at, n);
+    proc.onaudioprocess = (ev) => {
+      const L = ev.outputBuffer.getChannelData(0), R = ev.outputBuffer.getChannelData(1), n = L.length;
+      if (out.length) { mem(x.web_sx_buf(), out[0].length).set(out[0]); if (x.web_sx_in(out[0].length)) out.shift(); }
+      x.web_render(n);
+      const o = new Float32Array(x.memory.buffer, x.web_out(), 2 * n);
+      for (let i = 0; i < n; i++) { L[i] = o[2 * i]; R[i] = o[2 * i + 1]; }
+      for (let k; (k = x.web_sx_out());) receive([...mem(x.web_sx_buf(), k)]);
+    };
+    proc.connect(ctx.destination);
+    await ctx.resume();
+    wanted = '';
+    window.fm1sim = x;                          /* (for tests: the panel of the simulated FM-1) */
+    if (await start({name: '', send: (b) => out.push(b), close: () => { proc.disconnect(); ctx.close(); }}) !== 'ok') throw new Error(T('keine Antwort'));
+  } catch (e) { state('bad', 'Simulation startet nicht'); hello('Die simulierte Firmware startet in diesem Browser nicht: {0}', null, e.message); }
+  finally { busy = false; }
+}
+/* how the audio does, with every ALIVE's reply (nothing is asked for it alone). Older firmware sends none, the simulation has none */
+let peak = 0, gap0 = null, gaps = null;
+function load(r) {
+  if (!live || !port.midi || r.length < 6) return;
+  const [now, usb, dac] = [0, 2, 4].map((i) => r[i] | r[i + 1] << 7);
+  gaps = [usb, dac];
+  if (!gap0) { gap0 = gaps; peak = 0; if ($('load').hidden) return; }   /* (the first reply covers the time before) */
+  peak = Math.max(peak, now);
+  const show = (id, t, warn) => { $(id).textContent = t; $(id).classList.toggle('warn', warn); };
+  const since = (i) => (gaps[i] - gap0[i]) & 16383;
+  show('lnow', now + ' %', now >= 90); show('lmax', peak + ' %', peak >= 90);
+  show('lusb', since(0), since(0) > 0); show('ldac', since(1), since(1) > 0);
+  $('load').hidden = false;
+}
+$('lrst').onclick = () => { gap0 = null; };
+setInterval(async () => {
+  if (live) { if (!pumping && !waiting) { const r = await ask(4); if (r) load(r); else lost(); } }
+  else if (wanted) { if (Date.now() - lostAt < RETRY_MS) connect(true); else { wanted = ''; state('', 'Nicht verbunden'); } }
+}, 1000);
+$('go').onclick = () => connect(false);
+$('demo').onclick = simulate;
+$('bye').onclick = () => { wanted = ''; stop(); state('', 'Nicht verbunden'); hello('FM-1 per USB-Datenkabel anschließen und verbinden.'); };
+
+/* ================================================================ the controls: each registers how it is drawn for its cells */
+const on = Array.from({length: C.N}, () => []);
+const watch = (cells, f) => { for (const i of cells) on[i].push(f); };
+let dirtyDraw = new Set();
+function draw(i) { if (!dirtyDraw.size) requestAnimationFrame(flush); for (const f of on[i]) dirtyDraw.add(f); }
+function flush() { const d = dirtyDraw; dirtyDraw = new Set(); for (const f of d) f(); }
+function drawAll() { for (let i = 0; i < C.N; i++) draw(i); }
+
+/* dragging, wheel, arrows, double click on a slider-like element */
+function slide(el, {get, put, lo, hi, def, px = 180}) {
+  let y = 0, acc = 0, held = false;
+  const go = (v) => put(Math.max(lo, Math.min(hi, Math.round(v))));
+  el.tabIndex = 0;
+  el.setAttribute('role', 'slider'); el.setAttribute('aria-valuemin', lo); el.setAttribute('aria-valuemax', hi);
+  el.addEventListener('pointerdown', (e) => { if (e.button) return; held = true; y = e.clientY; acc = get(); el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointermove', (e) => {
+    if (!held) return;
+    acc = Math.max(lo, Math.min(hi, acc + (y - e.clientY) * (hi - lo) / px / (e.shiftKey ? 5 : 1))); y = e.clientY; go(acc);
+  });
+  for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, () => { held = false; });
+  el.addEventListener('dblclick', () => go(def));
+  el.addEventListener('wheel', (e) => { if (!e.deltaY) return; e.preventDefault(); go(get() - Math.sign(e.deltaY) * (e.shiftKey || hi - lo < 60 ? 1 : 2)); }, {passive: false});
+  el.addEventListener('keydown', (e) => {
+    const d = {ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10}[e.key];
+    if (d) go(get() + d); else if (e.key === 'Home') go(lo); else if (e.key === 'End') go(hi); else return;
+    e.preventDefault();
+  });
+}
+const arc = (a, b) => {                         /* on a 64 x 64 dial, degrees from 12 o'clock */
+  const pt = (d) => { const r = (d - 90) * Math.PI / 180; return `${(32 + 26 * Math.cos(r)).toFixed(2)} ${(32 + 26 * Math.sin(r)).toFixed(2)}`; };
+  return a === b ? '' : `M${pt(a)}A26 26 0 ${b - a > 180 ? 1 : 0} 1 ${pt(b)}`;
+};
+function knob(i) {
+  const el = document.createElement('div'), [name, kind, def] = par(i), [lo, hi] = range(i), deg = (x) => -135 + (x - lo) * 270 / (hi - lo);
+  el.className = 'kn'; el.dataset.p = i; el.title = `CC ${ccOf(i)}`; el.setAttribute('aria-label', name);
+  el.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="${arc(-135, 135)}" fill="none" stroke="var(--track)" stroke-width="5"/><path class="a" fill="none" stroke="var(--acc)" stroke-width="5"/><circle cx="32" cy="32" r="19" fill="#3a3a3a"/><path class="t" d="M32 15V25" stroke="#f2f0ea" stroke-width="3.5" stroke-linecap="round"/></svg><div class="v"></div><div class="l">${esc(name.replace(/^[12] (?=SUB)/, ''))}</div>`;
+  const a = el.querySelector('.a'), t = el.querySelector('.t'), v = el.querySelector('.v');
+  slide(el, {get: () => cell[i], put: (n) => set(i, n), lo, hi, def});
+  watch([i], () => {
+    const x = cell[i], ang = deg(x), mid = deg(64), s = text(i, x);
+    a.setAttribute('d', kind === 'bip' ? arc(Math.min(ang, mid), Math.max(ang, mid)) : arc(-135, ang));
+    t.setAttribute('transform', `rotate(${ang} 32 32)`);
+    v.textContent = s; el.setAttribute('aria-valuenow', x); el.setAttribute('aria-valuetext', s);
+  });
+  return el;
+}
+function seg(i, name, lab, inline) {
+  const el = document.createElement('div');
+  el.className = 'sw' + (inline ? ' inl' : ''); el.setAttribute('role', 'group'); el.setAttribute('aria-label', name);
+  if (i < NP || i >= C.FX) el.title = `CC ${ccOf(i)}`;
+  el.innerHTML = `<div class="l">${esc(name)}</div><div class="seg">${lab.map((l, n) => `<button type="button" data-n="${n}">${esc(l)}</button>`).join('')}</div>`;
+  const bs = [...el.querySelectorAll('button')];
+  for (const b of bs) b.onclick = () => set(i, +b.dataset.n);
+  watch([i], () => { for (const b of bs) b.setAttribute('aria-pressed', +b.dataset.n === cell[i]); });
+  return el;
+}
+for (const [name, ks, ss] of MODS) {
+  const m = document.createElement('section'), k = document.createElement('div');
+  m.className = 'card'; m.innerHTML = `<h2>${name}</h2>`; k.className = 'knobs';
+  k.append(...ks.map(knob)); m.append(k, ...ss.map((i) => seg(i, P[i][0], P[i][3])));
+  $('mods').append(m);
+}
+
+{                                               /* the effects: switches beside their knobs */
+  const fill = (id, ks, ss) => { const k = document.createElement('div'); k.className = 'knobs'; k.append(...ks.map((n) => knob(C.FX + n))); $(id).append(...ss.map((n) => seg(C.FX + n, FX[n][0], FX[n][3])), k); };
+  fill('fxd', [1, 2, 3], [0, 7]);
+  fill('fxc', [4, 5, 6], []);
+  fill('fxr', [8, 9, 10], []);
+  fill('fxt', [11], []);
+  /* starting points: every effect setting at once, in FX's order */
+  const PRE = [['Aus',[6,56,80,0,40,64,0,1,76,51,0,0]],['Raum',[6,56,80,0,40,64,0,1,50,60,60,0]],['Halle',[6,56,80,0,40,64,0,1,104,40,64,0]],['Echo',[6,58,80,60,40,64,0,1,60,60,42,0]],
+    ['Dub',[6,92,46,70,40,64,0,1,92,70,50,0]],['Breit',[5,40,80,28,40,64,64,1,64,50,48,0]],['Weite',[7,76,70,50,28,80,80,1,112,36,60,0]]];
+  for (const [t, v] of PRE) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => v.forEach((x, n) => set(C.FX + n, x)); $('fxp').append(b); }
+}
+
+/* ---- transport, settings */
+$('div').append(seg(P_DIV, P[P_DIV][0], P[P_DIV][3], true));
+$('logic').append(seg(P_LOGIC, P[P_LOGIC][0], P[P_LOGIC][3], true));
+$('sync').append(seg(C.SYNC, 'Sync', ['Auto', 'Intern'], true));
+$('spk').append(seg(C.SPK, 'Lautsprecher', ['Aus', 'An'], true));
+$('spk').title = 'Lautsprecher und Kopfhörer. Der Ton über USB läuft immer mit vollem Pegel weiter.';
+$('ch').innerHTML = Array.from({length: 17}, (_, n) => `<option value="${n}">${n || 'Omni'}</option>`).join('');
+const opts = (l) => l.map((t, n) => `<option value="${n}">${esc(t)}</option>`).join('');
+$('soct').innerHTML = opts(P[P_OCT][3]); $('quant').innerHTML = opts(P[P_QUANT][3]);
+for (const [id, c] of [['ch', C.CH], ['oct', C.OCT], ['soct', P_OCT], ['quant', P_QUANT]]) { $(id).onchange = () => set(c, +$(id).value); watch([c], () => { $(id).value = cell[c]; }); }
+$('tempo').onchange = () => { const v = Math.round(+$('tempo').value); if (v) set(C.TEMPO, Math.max(40, Math.min(240, v))); $('tempo').value = cell[C.TEMPO]; };
+watch([C.TEMPO], () => { if (document.activeElement !== $('tempo') || !live) $('tempo').value = cell[C.TEMPO]; });
+watch([C.EXT, C.BPM], () => { $('ext').hidden = !cell[C.EXT]; $('bpm').textContent = cell[C.BPM]; });
+$('play').onclick = () => act(1, cell[C.RUN] ? 0 : 1);
+watch([C.RUN], () => { $('play').textContent = T(cell[C.RUN] ? 'Stopp' : 'Start'); $('play').setAttribute('aria-pressed', !!cell[C.RUN]); });
+$('adv').onclick = () => act(3);
+$('rst').onclick = () => act(4);
+
+/* ---- the rhythms: the divisor, where it goes, 16 clock pulses with a mark where it fires */
+for (let r = 0; r < 4; r++) {
+  const row = document.createElement('div'), d = P_R + r, rt = P_RT + r;
+  row.className = 'rh';
+  row.innerHTML = `<span>R${r + 1}</span><input type="range" min="1" max="16" title="CC ${ccOf(d)}"><output></output><div class="lane" aria-hidden="true">${'<i></i>'.repeat(16)}</div>`;
+  const inp = row.querySelector('input'), out = row.querySelector('output'), lane = row.querySelector('.lane'), is = [...lane.children];
+  const to = seg(rt, '', RT);
+  lane.before(to);
+  tr(() => { inp.setAttribute('aria-label', T('Rhythmus {0}, Teiler', r + 1)); to.setAttribute('aria-label', T('Rhythmus {0}, Ziel', r + 1)); });
+  inp.oninput = () => set(d, +inp.value);
+  $('rhy').append(row);
+  watch([d], () => { inp.value = cell[d]; out.textContent = text(d, cell[d]); inp.setAttribute('aria-valuetext', out.textContent); });
+  watch([d, rt, C.PULSE, C.RUN], () => {
+    const m = cell[C.PULSE], base = m - m % 16, col = ['#8a8a8a', 'var(--acc)', 'var(--two)', '#fff'][cell[rt]];
+    is.forEach((e, n) => { e.style.background = (cell[C.RUN] ? base + n : n) % cell[d] ? '' : col; e.classList.toggle('now', !!cell[C.RUN] && base + n === m); });
+  });
+}
+
+/* ---- the sequencers, 4 steps each */
+for (let q = 0; q < 2; q++) {
+  const as = q ? P_AS2 : P_AS1, pos = q ? C.STEP2 : C.STEP1, box = document.createElement('div');
+  box.className = q ? 'two' : '';
+  box.innerHTML = `<div class="row"><h3>Sequencer ${q + 1}</h3><span class="sp"></span><label class="fld">spielt <select title="CC ${ccOf(as)}">${opts(AS)}</select></label><button type="button">Zufall</button></div><div class="steps"></div>`;
+  const sel = box.querySelector('select'), steps = box.querySelector('.steps');
+  sel.onchange = () => set(as, +sel.value);
+  watch([as], () => { sel.value = cell[as]; });
+  box.querySelector('button').onclick = () => { for (let n = 0; n < 4; n++) set(C.ST + 4 * q + n, 16 + Math.floor(Math.random() * 97)); };
+  for (let n = 0; n < 4; n++) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'st'; b.textContent = n + 1; tr(() => b.setAttribute('aria-label', T('Sequencer {0}, Schritt {1} spielen', q + 1, n + 1)));
+    b.onclick = () => act(2, 4 * q + n);
+    watch([pos, C.RUN], () => b.setAttribute('aria-pressed', !!cell[C.RUN] && cell[pos] === n));
+    steps.append(b);
+  }
+  for (let n = 0; n < 4; n++) {
+    const i = C.ST + 4 * q + n, el = document.createElement('div');
+    el.className = 'vs p'; el.title = `CC ${102 + 4 * q + n}`; tr(() => el.setAttribute('aria-label', T('Sequencer {0}, Schritt {1}', q + 1, n + 1))); el.innerHTML = '<i></i><span></span>';
+    slide(el, {get: () => cell[i], put: (v) => set(i, v), lo: 0, hi: 127, def: 64, px: 150});
+    watch([i, as, P_OCT, P_QUANT], () => {
+      const f = (cell[i] - 64) / 64 * 50, b = el.firstChild, s = stepText(cell[i] - 64, cell[as]);
+      b.style.top = (f > 0 ? 50 - f : 50) + '%'; b.style.height = Math.abs(f) + '%';
+      el.lastChild.textContent = s; el.setAttribute('aria-valuenow', cell[i]); el.setAttribute('aria-valuetext', s);
+    });
+    steps.append(el);
+  }
+  $('seqs').append(box);
+}
+
+/* ---- the patchbay */
+{
+  const pb = $('pb'), jx = (side, n) => side && n < DV ? 42 + n * 83.3 : 50 + (side ? n - DV : n) * 100, jy = (side, n) => !side ? 46 : n < DV ? 204 : 332;
+  const jack = (side, n, name) => `<g class="jk" tabindex="0" role="button" data-s="${side}" data-n="${n}"><circle cx="${jx(side, n)}" cy="${jy(side, n)}" r="16"/><circle cx="${jx(side, n)}" cy="${jy(side, n)}" r="7"/><text x="${jx(side, n)}" y="${side ? jy(side, n) + 38 : 20}">${name}</text></g>`;
+  pb.innerHTML = SRC.map((s, n) => jack(0, n, s)).join('') + DST.map((s, n) => jack(1, n, s)).join('') + '<g id="cabs"></g><path id="tmp" class="cab" stroke="#fff"/>';
+  tr(() => { for (const j of pb.querySelectorAll('.jk')) j.setAttribute('aria-label', T(+j.dataset.s ? 'Eingang {0}' : 'Ausgang {0}', (+j.dataset.s ? DST : SRC)[j.dataset.n])); });
+  let arm = null, dragged = false;
+  const sag = (x0, y0, x1, y1) => { const s = 40 + Math.abs(x1 - x0) * 0.08; return `M${x0} ${y0}C${x0} ${y0 + s + 30} ${x1} ${y1 - 60 + s * 0.3} ${x1} ${y1}`; };
+  const cab = (n) => ({src: cell[C.CAB + 3 * n], dst: cell[C.CAB + 3 * n + 1], amt: cell[C.CAB + 3 * n + 2] - 64});
+  const mark = () => { for (const j of pb.querySelectorAll('.jk')) { const s = +j.dataset.s, n = +j.dataset.n; j.classList.toggle('arm', !!arm && arm.s === s && arm.n === n); j.classList.toggle('can', !!arm && arm.s !== s); } if (!arm) $('tmp').removeAttribute('d'); };
+  const plug = (a, b) => {
+    const s = a.s ? b.n : a.n, d = a.s ? a.n : b.n;
+    let free = -1;
+    for (let n = NCAB - 1; n >= 0; n--) { const c = cab(n); if (c.src === s + 1 && c.dst === d + 1) return toast(T('Dieses Kabel steckt schon')); if (!c.src || !c.dst) free = n; }
+    if (free < 0) return toast(T('Alle 8 Kabel stecken. Erst eines entfernen.'));
+    set(C.CAB + 3 * free, s + 1); set(C.CAB + 3 * free + 1, d + 1); set(C.CAB + 3 * free + 2, 64 + 32);
+  };
+  const press = (s, n) => {
+    if (arm && arm.s !== s) { plug(arm, {s, n}); arm = null; }
+    else arm = arm && arm.n === n ? null : {s, n};
+    mark();
+  };
+  const at = (e) => { const r = pb.getBoundingClientRect(); return [(e.clientX - r.left) * 1000 / r.width, (e.clientY - r.top) * 380 / r.height]; };
+  for (const j of pb.querySelectorAll('.jk')) {
+    const me = {s: +j.dataset.s, n: +j.dataset.n};
+    let down = null;
+    j.addEventListener('pointerdown', (e) => { if (e.button) return; down = [e.clientX, e.clientY]; dragged = false; j.setPointerCapture(e.pointerId); });
+    j.addEventListener('pointermove', (e) => {
+      if (!down) return;
+      if (!dragged && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) return;
+      if (!dragged) { dragged = true; arm = me; mark(); }
+      const [x, y] = at(e), a = [jx(me.s, me.n), jy(me.s, me.n)];
+      $('tmp').setAttribute('d', me.s ? sag(x, y, ...a) : sag(...a, x, y));
+    });
+    j.addEventListener('pointerup', (e) => {
+      if (!down) return;
+      down = null;
+      if (!dragged) return press(me.s, me.n);
+      const t = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.jk');
+      if (t && +t.dataset.s !== me.s) plug(me, {s: +t.dataset.s, n: +t.dataset.n});
+      arm = null; mark();
+    });
+    j.addEventListener('pointercancel', () => { down = null; arm = null; mark(); });
+    j.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(me.s, me.n); } if (e.key === 'Escape') { arm = null; mark(); } });
+  }
+  const rows = Array.from({length: NCAB}, (_, n) => {
+    const r = document.createElement('div');
+    r.className = 'cr'; r.innerHTML = `<i style="background:${HUE[n]}"></i><span></span><input type="range" min="0" max="127"><output></output><button type="button">×</button>`;
+    const [, name, inp, out, x] = r.children;
+    inp.oninput = () => set(C.CAB + 3 * n + 2, +inp.value);
+    inp.ondblclick = () => set(C.CAB + 3 * n + 2, 64);
+    x.onclick = () => { set(C.CAB + 3 * n, 0); set(C.CAB + 3 * n + 1, 0); };
+    $('cl').append(r);
+    return () => {
+      const c = cab(n), t = `${SRC[c.src - 1]} → ${DST[c.dst - 1]}`;
+      r.hidden = !c.src || !c.dst;
+      if (r.hidden) return '';
+      name.textContent = t; inp.value = c.amt + 64; inp.setAttribute('aria-label', T('Menge {0}', t)); inp.setAttribute('aria-valuetext', signed(c.amt)); out.textContent = signed(c.amt); x.setAttribute('aria-label', T('Kabel {0} entfernen', t)); x.title = T('Entfernen');
+      return `<path class="cab" stroke="${HUE[n]}" d="${sag(jx(0, c.src - 1), jy(0, 0), jx(1, c.dst - 1), jy(1, c.dst - 1))}"/>`;
+    };
+  });
+  watch(Array.from({length: 3 * NCAB}, (_, k) => C.CAB + k), () => { pb.querySelector('#cabs').innerHTML = rows.map((f) => f()).join(''); });
+}
+
+/* ---- kits */
+let picking = null, ask1 = null, tt = 0;
+function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => { $('toast').hidden = true; }, 3500); }
+function mode(m) { picking = m; $('kits').classList.toggle('pick', !!m); $('saveas').setAttribute('aria-pressed', m === 'save'); $('fact').setAttribute('aria-pressed', m === 'fact'); $('whatl').hidden = m !== 'fact'; if (cell) draw(C.SLOT); }
+function confirm1(t, yes, f) { say('askt', () => T(...[].concat(t))); say('asky', () => T(yes)); ask1 = f; $('ask').hidden = false; $('asky').focus(); }
+$('asky').onclick = () => { const f = ask1; ask1 = null; $('ask').hidden = true; if (f) f(); };
+$('askn').onclick = () => { ask1 = null; $('ask').hidden = true; };
+const guard = (yes, f, why = 'Das aktuelle Kit ist nicht gespeichert und geht verloren.') => cell[C.EDITED] ? confirm1(why, yes, f) : f();
+async function save(n) { if (await act(6, n)) toast(T('Es wird noch gespeichert')); else if (cell[C.RUN]) toast(T('Wird gespeichert, sobald der Sequencer steht')); }
+$('kits').innerHTML = KITS.map((k, n) => `<button type="button" data-n="${n}">${n + 1}<small>${k}</small></button>`).join('');
+for (const b of $('kits').children) b.onclick = () => {
+  const n = +b.dataset.n, m = picking;
+  mode(null);
+  if (m === 'save') return n === cell[C.SLOT] ? save(n) : confirm1(['Kit {0} auf dem FM-1 wird überschrieben.', n + 1], 'Überschreiben', () => save(n));
+  if (m === 'fact') { const w = +$('what').value; return guard('Trotzdem holen', () => act(w, n), w === 7 ? undefined : w === 8 ? 'Der aktuelle Klang ist nicht gespeichert und wird ersetzt. Schritte und Rhythmen bleiben.' : 'Das aktuelle Pattern ist nicht gespeichert und wird ersetzt. Der Klang bleibt.'); }
+  guard('Trotzdem laden', async () => { if (await act(5, n)) toast(T('Erst Stopp drücken: ein Kit wartet noch aufs Speichern')); });
+};
+watch([C.SLOT], () => { for (const b of $('kits').children) b.setAttribute('aria-pressed', !picking && +b.dataset.n === cell[C.SLOT]); });
+watch([C.SLOT, C.EDITED, C.SAVE], () => {
+  $('dirty').textContent = cell[C.SAVE] === 1 ? T('Wird gespeichert, sobald der Sequencer steht und nichts mehr klingt')
+    : cell[C.SAVE] === 2 ? T('Speichern fehlgeschlagen') : cell[C.EDITED] ? T('Kit {0}, geändert und nicht gespeichert', cell[C.SLOT] + 1) : `Kit ${cell[C.SLOT] + 1}`;
+  $('save').className = cell[C.EDITED] && cell[C.SAVE] !== 1 ? 'main' : '';
+});
+$('save').onclick = () => { mode(null); save(cell[C.SLOT]); };
+$('saveas').onclick = () => { mode(picking === 'save' ? null : 'save'); if (picking) toast(T('Zielplatz anklicken')); };
+$('fact').onclick = () => { mode(picking === 'fact' ? null : 'fact'); if (picking) toast(T('Werks-Kit anklicken. Es ersetzt nur das aktuelle Kit im Speicher, gespeichert wird nichts.')); };
+
+/* ---- a kit as a file: names, not cell numbers */
+const KIT_FORMAT = 'fm1-unterwerk-kit';            /* (kitIn takes a file from before the new name too) */
+const kitOut = () => ({
+  format: KIT_FORMAT, version: 1,
+  params: Object.fromEntries(P.map(([n], i) => [n, cell[i]])),
+  effects: Object.fromEntries(FX.map(([n], i) => [n, cell[C.FX + i]])),
+  steps: cell.slice(C.ST, C.ST + 8).map((v) => v - 64),
+  cables: Array.from({length: NCAB}, (_, n) => cell.slice(C.CAB + 3 * n, C.CAB + 3 * n + 3)).filter((c) => c[0] && c[1]).map((c) => ({from: SRC[c[0] - 1], to: DST[c[1] - 1], amount: c[2] - 64})),
+});
+function kitIn(k) {                             /* -> the 69 cells and the effects', or an error */
+  const v = new Array(KITCELLS).fill(0), num = (x, lo, hi, w) => { if (!Number.isInteger(x) || x < lo || x > hi) throw new Error(w); return x; };
+  if (!k || ![KIT_FORMAT, 'fm1-subharmonicon-kit'].includes(k.format) || k.version !== 1) throw new Error(T('keine Unterwerk-Kit-Datei'));
+  P.forEach(([n], i) => { v[i] = num(k.params?.[n], ...range(i), n); });
+  for (let n = 0; n < 8; n++) v[C.ST + n] = num(k.steps?.[n], -64, 63, 'steps') + 64;
+  FX.forEach(([n, , def], i) => { v[C.FX + i] = num(k.effects?.[n] ?? def, ...range(C.FX + i), n); });   /* (a file from before 0.5: off) */
+  if (!Array.isArray(k.cables) || k.cables.length > NCAB) throw new Error('cables');
+  for (let n = 0; n < NCAB; n++) {
+    const c = k.cables[n];
+    v[C.CAB + 3 * n + 2] = 64;
+    if (!c) continue;
+    v[C.CAB + 3 * n] = num(SRC.indexOf(c.from), 0, SRC.length - 1, 'cables') + 1; v[C.CAB + 3 * n + 1] = num(DST.indexOf(c.to), 0, DST.length - 1, 'cables') + 1; v[C.CAB + 3 * n + 2] = num(c.amount, -64, 63, 'cables') + 64;
+  }
+  return v;
+}
+$('exp').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(kitOut(), null, 1)], {type: 'application/json'}));
+  a.download = `unterwerk-kit-${cell[C.SLOT] + 1}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+$('imp').onclick = () => guard('Trotzdem laden', () => $('file').click());
+$('file').onchange = async () => {
+  const f = $('file').files[0]; $('file').value = '';
+  if (!f) return;
+  try { kitIn(JSON.parse(await f.text())).forEach((x, i) => set(i, x)); toast(T('„{0}“ geladen, noch nicht auf dem FM-1 gespeichert', f.name)); }
+  catch (e) { toast(T('„{0}“ lässt sich nicht laden: {1}', f.name, e.message)); }
+};
+
+$('cc').innerHTML = [...P.map(([n], i) => [n, i === 16 ? '30, 74' : i === 17 ? '31, 71' : ccOf(i)]), ...FX.map(([n, , , , c]) => [n, c]), ['Sequencer 1, Schritt 1–4', '102–105'], ['Sequencer 2, Schritt 1–4', '106–109'], ['Lautstärke', 7]]
+  .map(([n, c]) => `<div><span>${esc(n)}</span><b>${c}</b></div>`).join('');
+/* every text the page is built of, once: what EN knows changes with the language */
+{
+  const own = new Set([...Object.keys(said), 'dirty', 'play'].map($)), w = document.createTreeWalker(document.querySelector('.wrap'), NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) { const t = n.data.trim(); if (EN[t] && !own.has(n.parentElement)) { const all = n.data; tr(() => { n.data = all.replace(t, T(t)); }); } }
+  for (const el of document.querySelectorAll('.wrap [title], .wrap [aria-label]')) for (const a of ['title', 'aria-label']) { const t = el.getAttribute(a); if (EN[t]) tr(() => el.setAttribute(a, T(t))); }
+}
+function speak(l) {
+  lang = l;
+  document.documentElement.lang = l;
+  for (const b of $('lang').children) b.setAttribute('aria-pressed', b.dataset.l === l);
+  for (const f of texts) f();
+  for (const [id, f] of Object.entries(said)) { const t = f(); if (t !== undefined) $(id).textContent = t; }
+  drawAll();
+}
+for (const b of $('lang').children) b.onclick = () => { speak(b.dataset.l); try { localStorage.setItem('fm1-lang', lang); } catch (e) { /* (only this time) */ } };
+say('stt', () => T('Nicht verbunden')); say('msg', () => T('FM-1 per USB-Datenkabel anschließen und verbinden. Der Browser fragt dabei nach der Erlaubnis für MIDI-Geräte.'));
+speak(lang);
+}
+</script>
+</body>
+</html>

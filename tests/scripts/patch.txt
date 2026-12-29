@@ -1,0 +1,15 @@
+# Unterwerk 0.2: the PATCHBAY (HOME twice): kit 5's cables, a new cable 3 (VCF EG > 2 SUB 1), its amount, pulled
+100 enc 6 4
+300 btn 8
+350 btn 8
+400 btn 12
+1500 shot
+1600 enc 0 2
+1700 enc 2 7
+1800 enc 3 5
+1900 enc 4 -6
+2600 shot
+3000 btn 3
+3400 btn 8
+3600 shot
+4200 end
