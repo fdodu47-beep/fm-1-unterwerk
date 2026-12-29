@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Backup, from OberVave 3.5 (asked for there by dmochen, zvenson/obervave#15): a page in the browser saves your
- * firmware's settings, blobs and slots to a file on the computer and writes them back later - after other firmwares
+ * firmware's settings and blobs to a file on the computer and writes them back later - after other firmwares
  * were on the FM-1 and may have used the same flash.
  *
  * Over USB-MIDI SysEx, F0 7D t0 t1 cmd ... F7 (7D = non-commercial; t0 t1 = BACKUP_TAG, Dinghy "DY", OberVave "OB":
@@ -38,10 +38,6 @@ typedef struct { uint32_t at, sectors; } bk_region_t;
 static const bk_region_t BK_REG[] = {
     {SETTINGS_AT, 1u},
     {BLOBS_AT, NBLOB},
-#if BOARD_SMK37
-    {OWNER_AT, 1u},                              /* (the owner tag: restored with the data, so the boot keeps it) */
-#endif
-    {SLOTS_AT, NSLOT * SLOT_SECT},
 };
 #define BK_NREG (sizeof BK_REG / sizeof BK_REG[0])
 

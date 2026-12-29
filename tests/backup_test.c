@@ -48,27 +48,34 @@ int main(void)
     /* HELLO */
     n = req(q, 0);
     w = bk_handle(q, n, &rb);
-    CHECK(w > 10 && bk_out[0] == 0xF0 && bk_out[w - 1] == 0xF7 && bk_out[4] == 0 && bk_out[5] == 1 && bk_out[6] == 0 && bk_out[7] == 3);
+    CHECK(w > 10 && bk_out[0] == 0xF0 && bk_out[w - 1] == 0xF7 && bk_out[4] == 0 && bk_out[5] == 1 && bk_out[6] == 0 && bk_out[7] == 2);
     CHECK(bk_addr(bk_out + 8) == SETTINGS_AT && bk_out[11] == 1);
     CHECK(bk_addr(bk_out + 12) == BLOBS_AT && bk_out[15] == NBLOB);
-    CHECK(bk_addr(bk_out + 16) == SLOTS_AT && bk_out[19] == NSLOT * SLOT_SECT);
-    CHECK(!strcmp((const char *)bk_out + 20, "DINGHY 0.6-test"));
+    CHECK(!strcmp((const char *)bk_out + 16, "DINGHY 0.6-test"));
     for (i = 1; i + 1 < w; i++) CHECK(bk_out[i] < 0x80);
 
-    /* READ 256 from a slot, unpacked = the flash */
-    n = req(q, 1); n += bk_put_addr(q + n, SLOTS_AT + 0x100); q[n++] = 0; q[n++] = 2;   /* 256 */
+    /* READ 256 from a blob, unpacked = the flash */
+    n = req(q, 1); n += bk_put_addr(q + n, BLOBS_AT + 0x100); q[n++] = 0; q[n++] = 2;   /* 256 */
     w = bk_handle(q, n, &rb);
-    CHECK(bk_out[4] == 1 && bk_addr(bk_out + 5) == SLOTS_AT + 0x100 && bk_out[8] == 0);
+    CHECK(bk_out[4] == 1 && bk_addr(bk_out + 5) == BLOBS_AT + 0x100 && bk_out[8] == 0);
     k = bk_unpack7(back, sizeof back, bk_out + 9, w - 10);
-    CHECK(k == 256 && !memcmp(back, FL + SLOTS_AT + 0x100, 256));
+    CHECK(k == 256 && !memcmp(back, FL + BLOBS_AT + 0x100, 256));
     for (i = 1; i + 1 < w; i++) CHECK(bk_out[i] < 0x80);
     /* READ outside the regions (the firmware, the calibration) or across a region's end: refused */
     n = req(q, 1); n += bk_put_addr(q + n, 0x10000); q[n++] = 16; q[n++] = 0;
     bk_handle(q, n, &rb); CHECK(bk_out[8] == 1);
-    n = req(q, 1); n += bk_put_addr(q + n, SETTINGS_AT + 0xF80); q[n++] = 0; q[n++] = 2;
+    n = req(q, 1); n += bk_put_addr(q + n, BLOBS_AT + NBLOB * 0x1000u - 0x80u); q[n++] = 0; q[n++] = 2;
     bk_handle(q, n, &rb); CHECK(bk_out[8] == 1);
     n = req(q, 1); n += bk_put_addr(q + n, SETTINGS_AT); q[n++] = 0; q[n++] = 3;     /* 384 > 256 */
     bk_handle(q, n, &rb); CHECK(bk_out[8] == 1);
+
+    /* the other synths' areas, the place shared before: refused */
+    for (i = 0; i <= STORE_SYNTHS; i++) {
+        uint32_t at = i < STORE_SYNTHS ? STORE_AT(i) : OLD_BLOBS_AT;
+        if (i == STORE_SYNTH) continue;
+        n = req(q, 1); n += bk_put_addr(q + n, at); q[n++] = 16; q[n++] = 0;
+        bk_handle(q, n, &rb); CHECK(bk_out[8] == 1);
+    }
 
     /* WRITE before any ERASE: refused (only a restore writes) */
     for (i = 0; i < 256; i++) data[i] = (uint8_t)(255 - i);

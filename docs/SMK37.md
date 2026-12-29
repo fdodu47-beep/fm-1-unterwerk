@@ -45,14 +45,14 @@ Back to the stock firmware: M-Vave's updater with the unit's factory package, or
 | knobs | 7 encoders, MASTER pot | 8 encoders; K1 is the MASTER |
 | LEDs | buttons and keys | buttons; the 16 pads in colour |
 | MIDI IN | USB and TRS | USB (its UART pin is a key-matrix row) |
-| store | settings 0xFC000, blobs 0xF4000, slots 0x97000 | settings 0x9D000, blobs 0x9E000, slots 0xC2000, owner tag 0xAF000 |
+| store | an area for each synth, see [API.md](API.md#storage-settings-blobs) | the same, elsewhere; owner tag 0xAF000 |
 | update loader | draws its screen | dark |
 | app slot | 0x8DFBC | 0x97400 |
 
 **The store's owner.** The ports share the SMK-37's store under the kit's convention: a tag at 0xAF000
-("SMK37DATA" + the family) says whose data it is. Dinghy's family is `DINGHY` (`DATA_FAMILY` in tools/build.py; give
-your fork its own, 1..7 of A-Z 0-9). At boot, anything that is not yours (the stock settings, another port's data) is
-cleared once and the tag written; it is never read.
+("SMK37DATA" + the family) says whose data it is: `DFAM1` Pochwerk, `SUBH1` Unterwerk, `WEST1` Faltwerk (`STORE_FAMILIES`
+in store.h). At boot, a tag that is none of the three (the stock settings, another port's data): 0x9D000..0xA5FFF is cleared
+once and the synth's own tag written; it is never read. Each synth's own area needs no tag: magic, length and CRC tell.
 
 **What is never touched.** The head (0x0..0x3FFF), BT pairing and the key / pad calibration (0xC0000..0xC1FFF), the
 stock resources (0xF4000..0xFDFFF) and key_mac (0xFF000..). The app's allow-list keeps them out, and the RAM flash

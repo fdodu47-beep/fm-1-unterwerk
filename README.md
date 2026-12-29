@@ -176,9 +176,11 @@ Nach einem erneuten Speichern auf einem Platz liest 0.2 diesen Platz (und die Pl
 Arbeitsstand wird 2 s nach der letzten Änderung gesichert, sobald der Sequencer steht und nichts klingt. Ein Drone
 verklingt nie: dort sichert SAVE im Stopp sofort, mit einer kurzen Tonlücke.
 
-**Beim Wechsel der Firmware:** Pochwerk, Unterwerk und Faltwerk benutzen denselben Speicher im FM-1. Wer in der
-einen ein Kit speichert, überschreibt die Kits der anderen auf diesem Speicherplatz. Eigene Kits vorher im Editor als
-Datei sichern.
+**Beim Wechsel der Firmware** behalten Pochwerk, Unterwerk und Faltwerk ihre Kits: Jeder Synth hat seinen eigenen Platz im
+Flash. Bis Pochwerk 0.6, Unterwerk 0.5 und Faltwerk 0.4 teilten sie sich einen. Was dort von Unterwerk liegt, übernimmt die
+neue Version beim ersten Start; die Kits der anderen bleiben für diese liegen. Damit nichts mehr überschrieben wird, alle drei
+aktualisieren. Eine ältere Version sieht Kits nicht, die danach gespeichert wurden. Andere FM-1-Firmwares und die
+Original-Firmware können den Platz überschreiben: eigene Kits vorher im Editor als Datei sichern.
 
 ## Am PC bearbeiten
 
