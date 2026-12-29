@@ -32,21 +32,22 @@ Schwesterprojekt von [Pochwerk](https://github.com/fdodu47-beep/fm-1-pochwerk), 
 
 ## Demo-Sounds
 
-Aufgenommen aus der Firmware selbst (im Simulator, `python3 tools/demos.py`), je ein Werks-Preset ohne Effekte;
-unterwegs werden nur ein paar Regler gedreht oder Noten gehalten.
+Aufgenommen aus der Firmware selbst (im Simulator, `python3 tools/demos.py`), je ein Werks-Preset, in Stereo und
+mit den eigenen Effekten; unterwegs werden nur ein paar Regler gedreht oder Noten gehalten.
 
 | Datei | Kit | Was man hört |
 | --- | --- | --- |
-| [01-undertones.mp3](docs/demos/01-undertones.mp3) | 1 | Das Start-Preset: zwei Sequencer im 3:1-Rhythmus, sechs Stimmen aus der Untertonreihe |
-| [02-acid-under.mp3](docs/demos/02-acid-under.mp3) | 10 | Basslinie mit Subharmonischen, das Filter öffnet und schließt sich |
-| [03-five-four.mp3](docs/demos/03-five-four.mp3) | 18 | Fünf gegen vier in a-Moll |
-| [04-gamelan.mp3](docs/demos/04-gamelan.mp3) | 22 | Vier Rhythmen in reiner Stimmung |
-| [05-dub-chord.mp3](docs/demos/05-dub-chord.mp3) | 32 | Ein Mollakkord nur aus Subharmonischen, Sequencer 2 bewegt den Cutoff |
-| [06-string-bed.mp3](docs/demos/06-string-bed.mp3) | 29 | Langsame Flächen mit weichem Einsatz |
-| [07-sub-choir.mp3](docs/demos/07-sub-choir.mp3) | 34 | Drone (EG aus): die Sequencer verschieben die Teiler, die Akkorde wandern |
-| [08-harp.mp3](docs/demos/08-harp.mp3) | 41 | Gezupfte Melodie, mit gehaltenen Noten transponiert |
-| [09-self-builder.mp3](docs/demos/09-self-builder.mp3) | 57 | Die Sequencer bauen über die Patchbay ihre eigenen Rhythmen um |
-| [10-chaos-theory.mp3](docs/demos/10-chaos-theory.mp3) | 64 | XOR-Logik und fünf Kabel, wiederholt sich kaum |
+| [01-undertones.mp3](docs/demos/01-undertones.mp3) | 1 | Das Start-Preset: zwei Sequencer im 3:1-Rhythmus, sechs Stimmen aus der Untertonreihe; erst trocken, dann kommen Delay und Hall dazu |
+| [02-acid-under.mp3](docs/demos/02-acid-under.mp3) | 10 | Basslinie mit Subharmonischen, das Filter öffnet und schließt sich; Drive und Delay |
+| [03-five-four.mp3](docs/demos/03-five-four.mp3) | 18 | Fünf gegen vier in a-Moll, mit Chorus, Delay und Hall |
+| [04-gamelan.mp3](docs/demos/04-gamelan.mp3) | 22 | Vier Rhythmen in reiner Stimmung, mit Delay und Hall |
+| [05-dub-chord.mp3](docs/demos/05-dub-chord.mp3) | 32 | Ein Mollakkord nur aus Subharmonischen, Sequencer 2 bewegt den Cutoff; langes Delay und Hall |
+| [06-string-bed.mp3](docs/demos/06-string-bed.mp3) | 29 | Langsame Flächen mit weichem Einsatz, Chorus und Hall |
+| [07-sub-choir.mp3](docs/demos/07-sub-choir.mp3) | 34 | Drone (EG aus): die Sequencer verschieben die Teiler, die Akkorde wandern; Chorus und Hall |
+| [08-harp.mp3](docs/demos/08-harp.mp3) | 41 | Gezupfte Melodie, mit gehaltenen Noten transponiert; Delay und Hall |
+| [09-self-builder.mp3](docs/demos/09-self-builder.mp3) | 57 | Die Sequencer bauen über die Patchbay ihre eigenen Rhythmen um; Delay und Hall |
+| [10-chaos-theory.mp3](docs/demos/10-chaos-theory.mp3) | 64 | XOR-Logik und fünf Kabel, wiederholt sich kaum; Drive, Delay und Hall |
+| [11-effects-tour.mp3](docs/demos/11-effects-tour.mp3) | 28 | Derselbe Klang trocken, mit Drive, Chorus, Delay, Hall, am Ende mit allen vier |
 
 ## Die Klangerzeugung
 
