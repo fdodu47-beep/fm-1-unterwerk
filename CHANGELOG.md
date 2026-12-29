@@ -7,6 +7,10 @@
   new start.
 - **The editor has undo and redo, A/B, dice** for the sound, the cables and the effects, **and an oscilloscope** (`kit_scope.h`).
   It needs the firmware of the same release.
+- **Pochwerk, Unterwerk and Faltwerk no longer overwrite each other's kits**: each has a place of its own in the flash
+  (`store.h`). Until now they shared one. The first start takes over what this synth saved there, kits, settings and the working
+  state; what the others saved stays for them. Going back to an older version, it finds the kits as they were before the
+  update. A backup made with a backup page (`kit_backup.h`) before does not go into this version; kit files of the editor do.
 
 ## 0.5 – 2026-12-29
 

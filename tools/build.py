@@ -60,7 +60,6 @@ TEST_DIGITS = "6789"                # --test-build N: the FM-1's last digit, so 
                                     # refuses the number the FM-1 already runs). Not 0 (local builds), not 1..5 (released: 0.Y is 95Y)
 BOARD_DEFS = {"fm1": [], "smk37": ["-DBOARD_SMK37=1"]}
 MODELS = {"pro": "SMK-37 Pro", "elite": "SMK-37 Elite", "mke": "MKE-P37"}   # smk37: one keyboard, three names
-DATA_FAMILY = "SUBH1"              # (the old name stays: another one and an SMK-37 no longer finds its kits) the SMK store's owner tag (store.h): 1..7 of A-Z 0-9. Your fork: your own
 SCREEN_NAME = "UNTERWERK"              # the update loader's screen (FM-1, ldr_screen.c): the name and its colour (RGB565)
 SCREEN_COLOUR = 0x2D9F              # sky blue, #2CB4FF
 PRODUCT = "FM-1_950"                # Unterwerk: 95N (Pochwerk is 94N, Dinghy 99N) (OUR_LOADER in the installer wants FM-1_9NN). Your fork: pick your own
@@ -171,10 +170,6 @@ def build_loader():
 def build_app():
     flags = [*CFLAGS, *BOARD_DEFS[BOARD], "-Ifirmware/hal", "-Ifirmware/src", "-Ifirmware/gen", f'-DFELUCCA_ID="{PRODUCT}"',
              f'-DAPP_VER="{VERSION or TEST_NAME or "0.0"}"']
-    if BOARD == "smk37":
-        if not re.fullmatch(r"[A-Z0-9]{1,7}", DATA_FAMILY):
-            raise SystemExit("DATA_FAMILY: 1..7 of A-Z 0-9")
-        flags.append(f'-DDATA_FAMILY="{DATA_FAMILY}"')
     flags += os.environ.get("DINGHY_DEFS", "").split()   # (a test build: DINGHY_DEFS=-DFELUCCA_UAC=0 ./build.sh)
     cmds = [("cc", "-c", FW / "crt0.S", "-o", OUT / "crt0.o"),
             ("cc", "-c", FW / "hal" / "fm1_vec.S", "-o", OUT / "fm1_vec.o"),

@@ -104,7 +104,7 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
 #endif
 #include "gfx.c"
 
-/* the flash the app uses (settings, blobs; slots unused), in one block the page keeps in its storage */
+/* the flash the app uses (settings, blobs), in one block the page keeps in its storage */
 #include "store.h"
 #define WEB_SET_MAX 1024u                       /* (the app's settings are ~60 B, a kit ~40 B) */
 static struct { uint8_t set[WEB_SET_MAX + 4]; uint8_t blob[NBLOB][WEB_SET_MAX + 4]; } web_flash;
@@ -127,8 +127,6 @@ static int settings_load(void *p, uint32_t n) { return host_load(web_flash.set, 
 static int settings_save(const void *p, uint32_t n) { return host_save(web_flash.set, WEB_SET_MAX, p, n); }
 static int blob_load(uint32_t i, void *p, uint32_t n) { return i < NBLOB ? host_load(web_flash.blob[i], WEB_SET_MAX, p, n) : -1; }
 static int blob_save(uint32_t i, const void *p, uint32_t n) { return i < NBLOB ? host_save(web_flash.blob[i], WEB_SET_MAX, p, n) : -1; }
-static int slot_load(uint32_t i, void *p, uint32_t n) { (void)i; (void)p; (void)n; return -1; }
-static int slot_save(uint32_t i, const void *p, uint32_t n) { (void)i; (void)p; (void)n; return -1; }
 
 /* MIDI in: a queue, as usb.c and midi_uart.c fill it; out: dropped */
 static uint8_t mq[64][3];
