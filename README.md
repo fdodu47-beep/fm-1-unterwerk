@@ -1,5 +1,12 @@
 # Unterwerk für den FM-1
 
+**▶ [Unterwerk im Browser spielen](https://doeklong.de/assets/projekte/fm-1/unterwerk.html)** (ohne FM-1, ohne Installation) ·
+**[Video ansehen](https://www.youtube.com/watch?v=E0xhIRNR4S4)** (1:27, Pochwerk, Unterwerk und Faltwerk) ·
+[Alle drei Synths auf doeklong.de](https://doeklong.de/fm-1/)
+
+*English:* [play Unterwerk in your browser](https://doeklong.de/assets/projekte/fm-1/unterwerk.html) ·
+[watch the video](https://www.youtube.com/watch?v=E0xhIRNR4S4) · [about all three synths](https://doeklong.de/en/fm-1/)
+
 **Eine alternative Firmware für den M-VAVE FM-1 nach dem Vorbild des Moog Subharmonicon:** zwei Oszillatoren mit je zwei
 subharmonischen Oszillatoren (Untertonreihe), zwei 4-Step-Sequencer und vier Rhythmusgeneratoren, die als
 Polyrhythmus gegeneinander laufen – auf dem Panel des FM-1, synchron zu MIDI-Clock und im Browser spielbar.
