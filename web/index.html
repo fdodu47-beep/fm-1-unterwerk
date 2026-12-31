@@ -34,7 +34,7 @@ h1 svg{width:1.15em;height:1.15em;flex:none}h1 .a{fill:light-dark(#0a7fc2,#46bef
 .lbl{font:600 13px/1.1 "Barlow Condensed",sans-serif;color:var(--silk);text-align:center}
 .sub{font:500 12px/1.1 "Barlow Condensed",sans-serif;color:var(--amber);text-align:center;min-height:13px}
 .encs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 10px}
-.enc{display:grid;justify-items:center;gap:4px;cursor:ns-resize}
+.enc{display:grid;justify-items:center;gap:4px;cursor:ns-resize;touch-action:none}
 .knob{width:clamp(46px,6vw,62px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#5a5a5a,#232323 70%);
   box-shadow:0 4px 8px rgba(0,0,0,.5),inset 0 1px 1px rgba(255,255,255,.2);position:relative}
 .knob i{position:absolute;left:calc(50% - 2px);top:6%;width:4px;height:34%;background:var(--key);border-radius:2px;transform-origin:50% 128%}
@@ -172,6 +172,7 @@ for (const el of document.querySelectorAll('.enc')) {
     if (y0 !== null && !moved) { const r = el.querySelector('.knob').getBoundingClientRect(); turn(id, e.clientX >= r.left + r.width / 2 ? 1 : -1); }
     y0 = null;
   });
+  el.addEventListener('pointercancel', () => { y0 = null; });
   el.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); turn(id, 1); }
     if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); turn(id, -1); }

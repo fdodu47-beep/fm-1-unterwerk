@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **The browser version on a phone or tablet**: dragging an encoder no longer scrolls the page. The finger turns the encoder
+  all the way, not just for the first steps; everywhere else the page scrolls as before.
+
 ## 0.6 – 2026-12-29
 
 - **Morph** (`kit_morph.h`, as in Pochwerk): one knob takes the kit to any other one (HOME, until MORPH shows; CC 9; the editor).
